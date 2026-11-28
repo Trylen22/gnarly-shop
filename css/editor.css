@@ -16,7 +16,7 @@
 
 .ed-fab {
   position: fixed;
-  left: 1rem;
+  right: 1rem;
   bottom: 1rem;
   z-index: 80;
   display: inline-flex;
@@ -349,6 +349,8 @@ textarea.ed-input { line-height: 1.45; }
 .ed-changes li { margin: 0.15rem 0; }
 
 /* on the page itself while editing */
+body.editing [data-k]:empty { display: revert; min-width: 6em; }
+body.editing [data-k]:empty::before { content: "Tap to add words"; opacity: 0.45; }
 body.editing [data-k] {
   outline: 1.5px dashed transparent;
   outline-offset: 4px;

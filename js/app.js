@@ -150,7 +150,12 @@
     if (ht && ht.dataset.name !== S().name) {
       ht.innerHTML = splitWords(S().name);
       ht.dataset.name = S().name;
+      const longest = Math.max(...String(S().name).split(" ").map((w) => w.length), 1);
+      ht.style.setProperty("--longest", longest);
     }
+    // the note band shows just the photo when all its words are cleared
+    const note = $(".note");
+    if (note) note.classList.toggle("note-solo", ["noteTitle", "noteLine1", "noteLine2"].every((k) => !String(state.text[k] || "").trim()) && !document.body.classList.contains("editing"));
     if (page === "home") document.title = S().name;
   }
 
@@ -441,7 +446,7 @@
       <a class="card" href="product.html?p=${p.slug}" data-slug="${p.slug}">
         <div class="card-media${alt ? " has-alt" : ""}">
           ${tag}
-          ${p.images && p.images[0] ? `<img class="main" src="${src(p.images[0])}" alt="${esc(p.name)}" loading="lazy">` : ""}
+          ${p.images && p.images[0] ? `<img class="main" src="${src(p.images[0])}" alt="${esc(p.name)}" loading="lazy">` : `<span class="no-photo">Photo coming soon</span>`}
           ${alt ? `<img class="alt" src="${src(alt)}" alt="" loading="lazy">` : ""}
           ${quick ? `<button class="card-quick" data-quick="${p.slug}" tabindex="-1">Quick add, size ${esc(quickSize(p))}</button>` : ""}
         </div>
@@ -488,6 +493,13 @@
 
   function grid(el, list) {
     if (!el) return;
+    const sec = el.closest(".section");
+    const editing = document.body.classList.contains("editing");
+    if (sec && page !== "collection") sec.hidden = !list.length && !editing;
+    if (!list.length) {
+      el.innerHTML = editing ? `<p class="grid-empty">No products in this section yet. Open a product and pick where it shows up.</p>` : "";
+      return;
+    }
     el.innerHTML = list.map((p) => card(p)).join("");
     bindQuick(el);
     reveal(el);
@@ -582,7 +594,7 @@
         $("#pdp").innerHTML = `
           <div class="gallery${many ? "" : " single"}">
             ${many ? `<div class="thumbs">${imgs.map((id, i) => `<button data-i="${i}" aria-current="${i === 0}" aria-label="Show photo ${i + 1}"><img src="${src(id)}" alt=""></button>`).join("")}</div>` : ""}
-            <div class="stage">${imgs[0] ? `<img src="${src(imgs[0])}" alt="${esc(p.name)}">` : ""}</div>
+            <div class="stage">${imgs[0] ? `<img src="${src(imgs[0])}" alt="${esc(p.name)}">` : `<span class="no-photo">Photo coming soon</span>`}</div>
           </div>
           <div class="info">
             <div class="crumbs"><a href="collection.html?c=${firstColl.key}">${firstColl.label}</a></div>

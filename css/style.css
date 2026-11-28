@@ -251,7 +251,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hero-title {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: clamp(4.5rem, 15.5vw, 15rem);
+  font-size: min(clamp(4.5rem, 15.5vw, 15rem), calc(92vw / (var(--longest, 6) * 0.56)));
   line-height: 0.82;
   letter-spacing: -0.045em;
   margin: 0;
@@ -511,6 +511,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 .note-copy .sig { font-size: 1.5rem; color: #fff; }
+
+.note-solo { grid-template-columns: 1fr; min-height: 0; background: transparent; }
+.note-solo .note-copy { display: none; }
+.note-solo .note-img { min-height: 0; padding: clamp(2rem, 5vw, 4rem) var(--gutter); }
+.note-solo .note-img img { position: static; width: min(100%, 620px); height: auto; aspect-ratio: 1; margin: 0 auto; border-radius: var(--radius); }
+
+.no-photo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
+  font-size: 0.9rem;
+}
+
+.grid-empty { grid-column: 1 / -1; margin: 0; padding: 2rem; border: 1.5px dashed var(--line); color: var(--dust); text-align: center; }
+
+[data-k]:empty { display: none; }
 
 /* ---------- Collection page ---------- */
 
