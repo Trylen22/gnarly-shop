@@ -1,0 +1,605 @@
+// "Edit shop": a panel for changing the look, words, photos and products.
+// Edits save in this browser only. "Download my design" makes a file that
+// can be published to the live site (see tools/apply-design.py).
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "One size"];
+  const COLLS = window.COLLECTIONS.filter((c) => c.key !== "all");
+
+  const PRESETS = [
+    { name: "Blush", page: "#f5e6ea", header: "#fbf7f7", text: "#000000", accent: "#c2255c" },
+    { name: "Cherry", page: "#fde2e4", header: "#fff7f7", text: "#3a0710", accent: "#e0243b" },
+    { name: "Lilac", page: "#ece6f5", header: "#f8f6fb", text: "#1a1030", accent: "#7b4bd6" },
+    { name: "Baby blue", page: "#e3edf8", header: "#f6f9fd", text: "#0b1a2e", accent: "#2f6fd6" },
+    { name: "Mint", page: "#e3f2ea", header: "#f6fbf8", text: "#0d2018", accent: "#1f9d6b" },
+    { name: "Butter", page: "#f7f0d8", header: "#fdfbf2", text: "#1f1a0a", accent: "#c27a00" },
+    { name: "Clean white", page: "#ffffff", header: "#ffffff", text: "#111111", accent: "#111111" },
+  ];
+
+  const WORDS = [
+    ["Top banner", "announce"],
+    ["Big photo caption", "heroLine"],
+    ["Big photo button", "heroButton"],
+    ["First section title", "newTitle"],
+    ["“View all” button", "viewAll"],
+    ["Second section title", "bestTitle"],
+    ["Second section link", "bestLink"],
+    ["Your note (big text)", "noteTitle", true],
+    ["Note line 1", "noteLine1"],
+    ["Note line 2", "noteLine2"],
+    ["Last section title", "stageTitle"],
+    ["Last section link", "stageLink"],
+    ["Footer line", "footerLine", true],
+  ];
+
+  const PHOTOS = [
+    ["Big photo, left", "hero1"],
+    ["Big photo, middle", "hero2"],
+    ["Big photo, right", "hero3"],
+    ["Photo next to your note", "note"],
+  ];
+
+  let G, panel, tab = "look", openSlug = null;
+  const S = () => G.state;
+
+  /* ---------- helpers ---------- */
+
+  function changed(opts) {
+    G.refresh(opts);
+    G.save().then((ok) => setStatus(ok ? "Saved on this device" : "Couldn't save. Your browser may be in private mode."));
+    setStatus("Saving…");
+  }
+
+  function setStatus(t) {
+    const el = $(".ed-status", panel);
+    if (el) el.textContent = t;
+  }
+
+  // shrink a photo so it saves quickly and the design file stays small
+  function readPhoto(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => {
+        const max = 1400;
+        const k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(im.width * k);
+        c.height = Math.round(im.height * k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        res(c.toDataURL("image/jpeg", 0.84));
+      };
+      im.onerror = () => rej(new Error("That file isn't a photo we can read."));
+      im.src = url;
+    });
+  }
+
+  function pickPhotos(multiple) {
+    return new Promise((res) => {
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "image/*";
+      inp.multiple = !!multiple;
+      inp.onchange = async () => {
+        const out = [];
+        for (const f of inp.files) {
+          try { out.push(await readPhoto(f)); } catch (e) { G.toast(e.message); }
+        }
+        res(out);
+      };
+      inp.click();
+    });
+  }
+
+  const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+  function uniqueSlug(name, except) {
+    let base = slugify(name), s = base, n = 2;
+    while (S().products.some((p) => p.slug === s && p !== except)) s = base + "-" + n++;
+    return s;
+  }
+
+  /* ---------- panel ---------- */
+
+  function build() {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<button class="ed-fab" type="button" aria-label="Edit shop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>
+        <span>Edit shop</span>
+      </button>
+      <aside class="ed" aria-label="Edit shop" hidden>
+        <header class="ed-head">
+          <div>
+            <h2>Edit shop</h2>
+            <p>Tap any words on the page to type over them.</p>
+          </div>
+          <button class="ed-done" type="button">Done</button>
+        </header>
+        <nav class="ed-tabs" role="tablist">
+          <button role="tab" data-tab="look">Look</button>
+          <button role="tab" data-tab="words">Words</button>
+          <button role="tab" data-tab="photos">Photos</button>
+          <button role="tab" data-tab="products">Products</button>
+        </nav>
+        <div class="ed-body"></div>
+        <footer class="ed-foot">
+          <span class="ed-status">Changes save on this device</span>
+          <details class="ed-more">
+            <summary>Save or share</summary>
+            <div>
+              <p>Your changes only show on this phone or computer. To put them on the real site, download your design and send the file to ${esc(S().shop.helper || "Trylen")}.</p>
+              <button type="button" class="ed-btn ed-primary" data-act="download">Download my design</button>
+              <button type="button" class="ed-btn" data-act="open">Open a design file</button>
+              <button type="button" class="ed-btn ed-danger" data-act="reset">Undo all my changes</button>
+            </div>
+          </details>
+        </footer>
+      </aside>`
+    );
+    panel = $(".ed");
+    $(".ed-fab").addEventListener("click", open);
+    $(".ed-done", panel).addEventListener("click", close);
+    $$(".ed-tabs button", panel).forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; draw(); }));
+    $('[data-act="download"]', panel).addEventListener("click", download);
+    $('[data-act="open"]', panel).addEventListener("click", importFile);
+    $('[data-act="reset"]', panel).addEventListener("click", async () => {
+      if (!confirm("Undo every change you've made? This can't be taken back.")) return;
+      await G.reset();
+      openSlug = null;
+      draw();
+      setStatus("Back to the original");
+    });
+
+    // in edit mode, tapping a product card opens it in the panel
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (!document.body.classList.contains("editing")) return;
+        if (e.target.closest(".ed")) return;
+        const c = e.target.closest(".card");
+        if (c) {
+          e.preventDefault();
+          e.stopPropagation();
+          tab = "products";
+          openSlug = c.dataset.slug;
+          draw();
+          const row = $(`.ed-prod[data-slug="${CSS.escape(openSlug)}"]`, panel);
+          row && row.scrollIntoView({ block: "start", behavior: "smooth" });
+          return;
+        }
+        const ph = e.target.closest("[data-img]");
+        if (ph) {
+          e.preventDefault();
+          replacePhoto(ph.dataset.img);
+          return;
+        }
+        // keep links from leaving the page while typing on them
+        const a = e.target.closest("a[data-k]");
+        if (a) e.preventDefault();
+      },
+      true
+    );
+
+    if (sessionStorage.getItem("gnarly-editing")) open();
+  }
+
+  function open() {
+    document.body.classList.add("editing");
+    sessionStorage.setItem("gnarly-editing", "1");
+    panel.hidden = false;
+    requestAnimationFrame(() => panel.classList.add("on"));
+    $(".ed-fab").hidden = true;
+    inline(true);
+    G.refresh();
+    draw();
+  }
+
+  function close() {
+    document.body.classList.remove("editing");
+    sessionStorage.removeItem("gnarly-editing");
+    panel.classList.remove("on");
+    setTimeout(() => (panel.hidden = true), 400);
+    $(".ed-fab").hidden = false;
+    inline(false);
+    G.refresh();
+  }
+
+  // type straight onto the page
+  function inline(on) {
+    $$("[data-k]").forEach((el) => {
+      if (on) {
+        el.setAttribute("contenteditable", "plaintext-only");
+        if (el.contentEditable !== "plaintext-only") el.setAttribute("contenteditable", "true");
+        el.spellcheck = true;
+        el.oninput = () => {
+          S().text[el.dataset.k] = el.textContent.replace(/\s+/g, " ").trim();
+          changed({ textOnly: true, skip: el });
+          const f = $(`[data-word="${el.dataset.k}"]`, panel);
+          if (f && document.activeElement !== f) f.value = S().text[el.dataset.k];
+        };
+        el.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } };
+      } else {
+        el.removeAttribute("contenteditable");
+        el.oninput = el.onkeydown = null;
+      }
+    });
+  }
+
+  function draw() {
+    $$(".ed-tabs button", panel).forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+    const body = $(".ed-body", panel);
+    body.innerHTML = { look: lookTab, words: wordsTab, photos: photosTab, products: productsTab }[tab]();
+    ({ look: bindLook, words: bindWords, photos: bindPhotos, products: bindProducts })[tab](body);
+  }
+
+  /* ---------- Look ---------- */
+
+  function lookTab() {
+    const t = S().theme;
+    G.FONTS.heading.forEach(G.loadFont);
+    G.FONTS.body.forEach(G.loadFont);
+    return `
+      <section class="ed-sec">
+        <h3>Shop name</h3>
+        <input class="ed-input" data-shop="name" value="${esc(S().shop.name)}">
+      </section>
+      <section class="ed-sec">
+        <h3>Colors</h3>
+        <div class="ed-presets">
+          ${PRESETS.map((p, i) => `<button type="button" class="ed-preset${p.page === t.page && p.accent === t.accent ? " on" : ""}" data-preset="${i}">
+            <span class="sw" style="background:${p.page}"><i style="background:${p.accent}"></i><b style="background:${p.text}"></b></span>${p.name}</button>`).join("")}
+        </div>
+        <div class="ed-colors">
+          ${[["Background", "page"], ["Top bar", "header"], ["Text & buttons", "text"], ["Accent", "accent"]].map(([l, k]) => `
+            <label class="ed-color"><input type="color" data-theme="${k}" value="${t[k]}"><span>${l}</span></label>`).join("")}
+        </div>
+      </section>
+      <section class="ed-sec">
+        <h3>Title font</h3>
+        <div class="ed-fonts">
+          ${G.FONTS.heading.map((f) => `<button type="button" class="ed-font${f === t.heading ? " on" : ""}" data-font="heading" data-name="${f}" style="font-family:'${f}'">${esc(S().shop.name)}<small>${f}</small></button>`).join("")}
+        </div>
+      </section>
+      <section class="ed-sec">
+        <h3>Everyday font</h3>
+        <div class="ed-fonts ed-fonts-sm">
+          ${G.FONTS.body.map((f) => `<button type="button" class="ed-font${f === t.body ? " on" : ""}" data-font="body" data-name="${f}" style="font-family:'${f}'">Add to cart<small>${f}</small></button>`).join("")}
+        </div>
+      </section>
+      <section class="ed-sec">
+        <h3>Corners</h3>
+        <div class="ed-seg">
+          ${[["Sharp", 0], ["Soft", 10], ["Round", 22]].map(([l, v]) => `<button type="button" data-radius="${v}" class="${+t.radius === v ? "on" : ""}">${l}</button>`).join("")}
+        </div>
+      </section>
+      <section class="ed-sec">
+        <h3>Product photo shape</h3>
+        <div class="ed-seg">
+          ${[["Tall", "4 / 5"], ["Taller", "3 / 4"], ["Square", "1 / 1"]].map(([l, v]) => `<button type="button" data-ratio="${v}" class="${t.ratio === v ? "on" : ""}">${l}</button>`).join("")}
+        </div>
+      </section>
+      <section class="ed-sec">
+        <h3>Free shipping over</h3>
+        <label class="ed-money">$<input class="ed-input" type="number" min="0" step="1" data-shop="freeShipping" value="${esc(S().shop.freeShipping)}"></label>
+      </section>`;
+  }
+
+  function bindLook(body) {
+    const t = S().theme;
+    $$("[data-preset]", body).forEach((b) =>
+      b.addEventListener("click", () => {
+        const p = PRESETS[b.dataset.preset];
+        Object.assign(t, { page: p.page, header: p.header, text: p.text, accent: p.accent });
+        changed();
+        draw();
+      })
+    );
+    $$("[data-theme]", body).forEach((inp) =>
+      inp.addEventListener("input", () => {
+        t[inp.dataset.theme] = inp.value;
+        $$(".ed-preset", body).forEach((x) => x.classList.remove("on"));
+        changed({ textOnly: true });
+      })
+    );
+    $$("[data-font]", body).forEach((b) =>
+      b.addEventListener("click", () => {
+        t[b.dataset.font] = b.dataset.name;
+        $$(`[data-font="${b.dataset.font}"]`, body).forEach((x) => x.classList.toggle("on", x === b));
+        changed({ textOnly: true });
+      })
+    );
+    $$("[data-radius]", body).forEach((b) =>
+      b.addEventListener("click", () => {
+        t.radius = +b.dataset.radius;
+        $$("[data-radius]", body).forEach((x) => x.classList.toggle("on", x === b));
+        changed({ textOnly: true });
+      })
+    );
+    $$("[data-ratio]", body).forEach((b) =>
+      b.addEventListener("click", () => {
+        t.ratio = b.dataset.ratio;
+        $$("[data-ratio]", body).forEach((x) => x.classList.toggle("on", x === b));
+        changed({ textOnly: true });
+      })
+    );
+    $$("[data-shop]", body).forEach((inp) =>
+      inp.addEventListener("input", () => {
+        const k = inp.dataset.shop;
+        S().shop[k] = k === "freeShipping" ? Math.max(0, +inp.value || 0) : inp.value;
+        if (k === "freeShipping") S().text.announce = `Free shipping on orders over $${S().shop.freeShipping}`;
+        changed({ textOnly: k === "name" });
+      })
+    );
+  }
+
+  /* ---------- Words ---------- */
+
+  function wordsTab() {
+    const home = G.page === "home";
+    return `
+      <p class="ed-tip">${home ? "You can also tap the words on the page and type." : "Most of these are on the home page."}</p>
+      ${WORDS.map(([label, k, long]) => `
+        <label class="ed-field"><span>${label}</span>
+          ${long
+            ? `<textarea class="ed-input" rows="3" data-word="${k}">${esc(S().text[k])}</textarea>`
+            : `<input class="ed-input" data-word="${k}" value="${esc(S().text[k])}">`}
+        </label>`).join("")}`;
+  }
+
+  function bindWords(body) {
+    $$("[data-word]", body).forEach((inp) =>
+      inp.addEventListener("input", () => {
+        S().text[inp.dataset.word] = inp.value;
+        changed({ textOnly: true });
+      })
+    );
+  }
+
+  /* ---------- Photos ---------- */
+
+  function photosTab() {
+    return `
+      <p class="ed-tip">${G.page === "home" ? "You can also tap a photo on the page to change it." : "These photos are on the home page."}</p>
+      <div class="ed-photo-grid">
+        ${PHOTOS.map(([label, k]) => `
+          <button type="button" class="ed-photo" data-photo="${k}">
+            <img src="${esc(G.src(S().images[k]))}" alt="">
+            <span>${label}</span><em>Change</em>
+          </button>`).join("")}
+      </div>`;
+  }
+
+  async function replacePhoto(k) {
+    const [d] = await pickPhotos(false);
+    if (!d) return;
+    S().images[k] = d;
+    changed({ textOnly: true });
+    if (tab === "photos") draw();
+  }
+
+  function bindPhotos(body) {
+    $$("[data-photo]", body).forEach((b) => b.addEventListener("click", () => replacePhoto(b.dataset.photo)));
+  }
+
+  /* ---------- Products ---------- */
+
+  function productsTab() {
+    const list = S().products;
+    return `
+      <button type="button" class="ed-btn ed-primary ed-add" data-act="add">+ Add a product</button>
+      <p class="ed-tip">Tap a product to change it. ${G.page !== "product" ? "You can also tap one on the page." : ""}</p>
+      <ul class="ed-prods">
+        ${list.map((p, i) => `
+          <li class="ed-prod${p.slug === openSlug ? " open" : ""}" data-slug="${esc(p.slug)}">
+            <button type="button" class="ed-prod-row" data-toggle="${esc(p.slug)}">
+              ${p.images && p.images[0] ? `<img src="${esc(G.src(p.images[0]))}" alt="">` : `<span class="ed-noimg">No photo</span>`}
+              <span><b>${esc(p.name)}</b><small>$${esc(p.price)}</small></span>
+              <svg width="12" height="8" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m1 1 4 4 4-4"/></svg>
+            </button>
+            ${p.slug === openSlug ? productForm(p, i, list.length) : ""}
+          </li>`).join("")}
+      </ul>`;
+  }
+
+  function productForm(p, i, n) {
+    const imgs = p.images || [];
+    const tags = p.tags || [];
+    const sizes = p.sizes || [];
+    return `
+      <div class="ed-form">
+        <label class="ed-field"><span>Name</span><input class="ed-input" data-p="name" value="${esc(p.name)}"></label>
+        <label class="ed-field"><span>Price</span><span class="ed-money">$<input class="ed-input" type="number" min="0" step="1" data-p="price" value="${esc(p.price)}"></span></label>
+
+        <div class="ed-field"><span>Photos <small>(first one shows in the shop, second shows when you hover)</small></span>
+          <div class="ed-thumbs">
+            ${imgs.map((im, j) => `
+              <div class="ed-thumb">
+                <img src="${esc(G.src(im))}" alt="">
+                ${j === 0 ? `<em>Main</em>` : `<button type="button" data-main="${j}" title="Make this the main photo">Make main</button>`}
+                <button type="button" class="x" data-rmimg="${j}" aria-label="Remove photo">×</button>
+              </div>`).join("")}
+            <button type="button" class="ed-thumb ed-addimg" data-addimg>+<span>Add photos</span></button>
+          </div>
+        </div>
+
+        <div class="ed-field"><span>Sizes</span>
+          <div class="ed-chips">${SIZES.map((s) => `<button type="button" data-size="${s}" class="${sizes.includes(s) ? "on" : ""}">${s}</button>`).join("")}</div>
+        </div>
+
+        <div class="ed-field"><span>Shows up in</span>
+          <div class="ed-chips">${COLLS.map((c) => `<button type="button" data-tag="${c.key}" class="${tags.includes(c.key) ? "on" : ""}">${c.label}</button>`).join("")}</div>
+        </div>
+
+        <label class="ed-field"><span>Description</span><textarea class="ed-input" rows="4" data-p="blurb">${esc(p.blurb)}</textarea></label>
+        <label class="ed-field"><span>Fabric</span><input class="ed-input" data-p="fabric" value="${esc(p.fabric)}"></label>
+        <label class="ed-field"><span>Details <small>(one per line)</small></span><textarea class="ed-input" rows="3" data-details>${esc((p.details || []).join("\n"))}</textarea></label>
+        <label class="ed-field"><span>Buy link <small>(optional, for later)</small></span><input class="ed-input" data-p="buy" placeholder="https://" value="${esc(p.buy)}"></label>
+
+        <div class="ed-row">
+          <button type="button" class="ed-btn" data-move="-1" ${i === 0 ? "disabled" : ""}>Move up</button>
+          <button type="button" class="ed-btn" data-move="1" ${i === n - 1 ? "disabled" : ""}>Move down</button>
+          <a class="ed-btn" href="product.html?p=${esc(p.slug)}" data-view>See its page</a>
+        </div>
+        <button type="button" class="ed-btn ed-danger" data-delete>Delete this product</button>
+      </div>`;
+  }
+
+  function bindProducts(body) {
+    $('[data-act="add"]', body).addEventListener("click", () => {
+      const p = {
+        slug: uniqueSlug("new product"),
+        name: "New product",
+        price: 40,
+        images: [],
+        tags: ["new"],
+        sizes: ["S", "M", "L"],
+        blurb: "",
+        fabric: "",
+        details: [],
+        buy: "",
+      };
+      S().products.unshift(p);
+      openSlug = p.slug;
+      changed();
+      draw();
+      $('[data-p="name"]', panel)?.select();
+    });
+
+    $$("[data-toggle]", body).forEach((b) =>
+      b.addEventListener("click", () => {
+        openSlug = openSlug === b.dataset.toggle ? null : b.dataset.toggle;
+        draw();
+      })
+    );
+
+    const li = $(".ed-prod.open", body);
+    if (!li) return;
+    const p = S().products.find((x) => x.slug === openSlug);
+    const idx = S().products.indexOf(p);
+    const row = () => {
+      const r = $(".ed-prod-row span", li);
+      r.innerHTML = `<b>${esc(p.name)}</b><small>$${esc(p.price)}</small>`;
+    };
+
+    $$("[data-p]", li).forEach((inp) =>
+      inp.addEventListener("input", () => {
+        const k = inp.dataset.p;
+        p[k] = k === "price" ? Math.max(0, +inp.value || 0) : inp.value;
+        row();
+        changed();
+      })
+    );
+    $("[data-details]", li).addEventListener("input", (e) => {
+      p.details = e.target.value.split("\n").map((s) => s.trim()).filter(Boolean);
+      changed();
+    });
+    $$("[data-size]", li).forEach((b) =>
+      b.addEventListener("click", () => {
+        const s = b.dataset.size;
+        p.sizes = p.sizes || [];
+        p.sizes = p.sizes.includes(s) ? p.sizes.filter((x) => x !== s) : SIZES.filter((x) => x === s || p.sizes.includes(x));
+        b.classList.toggle("on");
+        changed();
+      })
+    );
+    $$("[data-tag]", li).forEach((b) =>
+      b.addEventListener("click", () => {
+        const t = b.dataset.tag;
+        p.tags = p.tags || [];
+        p.tags = p.tags.includes(t) ? p.tags.filter((x) => x !== t) : [...p.tags, t];
+        b.classList.toggle("on");
+        changed();
+      })
+    );
+    $("[data-addimg]", li).addEventListener("click", async () => {
+      const add = await pickPhotos(true);
+      if (!add.length) return;
+      p.images = [...(p.images || []), ...add];
+      changed();
+      draw();
+    });
+    $$("[data-rmimg]", li).forEach((b) =>
+      b.addEventListener("click", () => {
+        p.images.splice(+b.dataset.rmimg, 1);
+        changed();
+        draw();
+      })
+    );
+    $$("[data-main]", li).forEach((b) =>
+      b.addEventListener("click", () => {
+        const [im] = p.images.splice(+b.dataset.main, 1);
+        p.images.unshift(im);
+        changed();
+        draw();
+      })
+    );
+    $$("[data-move]", li).forEach((b) =>
+      b.addEventListener("click", () => {
+        const to = idx + +b.dataset.move;
+        const list = S().products;
+        [list[idx], list[to]] = [list[to], list[idx]];
+        changed();
+        draw();
+      })
+    );
+    $("[data-delete]", li).addEventListener("click", () => {
+      if (!confirm(`Delete ${p.name}?`)) return;
+      S().products.splice(idx, 1);
+      openSlug = null;
+      changed();
+      draw();
+      if (G.page === "product" && new URLSearchParams(location.search).get("p") === p.slug) location.href = "index.html";
+    });
+    // a renamed product keeps its link; the slug only changes for brand new ones
+    $('[data-p="name"]', li).addEventListener("change", () => {
+      if (!p.slug.startsWith("new-product")) return;
+      const old = p.slug;
+      p.slug = uniqueSlug(p.name, p);
+      openSlug = p.slug;
+      if (old !== p.slug) { changed(); draw(); }
+    });
+  }
+
+  /* ---------- Save / share ---------- */
+
+  function download() {
+    const data = JSON.stringify({ ...S(), savedAt: new Date().toISOString() }, null, 1);
+    const blob = new Blob([data], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gnarly-design.json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    G.toast("Downloaded. Send gnarly-design.json to " + (S().shop.helper || "Trylen") + ".");
+  }
+
+  function importFile() {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "application/json,.json";
+    inp.onchange = async () => {
+      try {
+        const obj = JSON.parse(await inp.files[0].text());
+        if (!obj || !Array.isArray(obj.products)) throw new Error();
+        await G.load(obj);
+        openSlug = null;
+        draw();
+        G.toast("Design opened.");
+      } catch {
+        G.toast("That file isn't a Gnarly Shop design.");
+      }
+    };
+    inp.click();
+  }
+
+  document.addEventListener("gnarly:ready", () => {
+    G = window.GNARLY;
+    build();
+  });
+})();

@@ -13,6 +13,7 @@ window.SHOP = {
   cartCheckout: "", // one checkout link for the whole cart, if you have one
   searchHint: "Search cardigans, pleats, sets",
   tagline: "Small batches, lots of pink.",
+  helper: "Trylen", // who Riley sends her design file to
 };
 
 window.PRODUCTS = [

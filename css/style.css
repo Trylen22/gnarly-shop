@@ -8,12 +8,14 @@
 
 :root {
   --blush: #f5e6ea;
-  --blush-deep: #ecd3da;
+  --blush-deep: color-mix(in srgb, var(--blush), #000 4%);
   --bone: #fbf7f7;
   --ink: #000;
   --oxblood: #c2255c;
   --dust: #7d6b70;
-  --line: #e2cdd3;
+  --line: color-mix(in srgb, var(--blush), #000 8%);
+  --radius: 0px;
+  --ratio: 4 / 5;
   --shop: #5a31f4;
 
   --serif: "Geist Serif", "Iowan Old Style", Georgia, serif;
@@ -140,6 +142,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transform-origin: left;
 }
 
+.nav > a, .nav-drop > button { white-space: nowrap; }
 .nav-drop { position: relative; }
 .nav-drop svg { transition: transform 0.3s var(--ease); }
 .nav-drop.open svg { transform: rotate(180deg); }
@@ -292,6 +295,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   letter-spacing: 0.04em;
   overflow: hidden;
   isolation: isolate;
+  border-radius: var(--radius);
   transition: color 0.45s var(--ease);
 }
 
@@ -375,8 +379,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .card-media {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: var(--ratio);
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--blush-deep);
 }
 
@@ -413,6 +418,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--bone);
   font-size: 0.92rem;
   letter-spacing: 0.03em;
+  border-radius: calc(var(--radius) * 0.7);
   transform: translateY(calc(100% + 1rem));
   transition: transform 0.5s var(--ease), background 0.2s, color 0.2s;
 }
@@ -574,8 +580,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 0;
   border: 1px solid transparent;
   background: none;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: var(--ratio);
   overflow: hidden;
+  border-radius: calc(var(--radius) / 2);
   opacity: 0.55;
   transition: opacity 0.25s, border-color 0.25s;
 }
@@ -585,8 +592,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .stage {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: var(--ratio);
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--blush-deep);
   cursor: zoom-in;
 }
@@ -647,6 +655,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   grid-template-columns: 48px 56px 48px;
   height: 52px;
   border: 1px solid #b9a5ab;
+  border-radius: var(--radius);
+  overflow: hidden;
   margin-bottom: 1.8rem;
 }
 .qty button { background: none; border: 0; font-size: 1.2rem; }
