@@ -34,7 +34,12 @@ def fix(v):
         return {k: fix(x) for k, x in v.items()}
     return v
 
+changes = design.pop("changes", None) or []
+saved = design.pop("savedAt", None)
+print(f"Riley's design{' from ' + saved[:16].replace('T', ' ') if saved else ''}:")
+print("\n".join(f"  - {c}" for c in changes) if changes else "  (no change list in this file)")
+print()
+
 design = fix(design)
-design.pop("savedAt", None)
 (root / "design.json").write_text(json.dumps(design, indent=1, ensure_ascii=False) + "\n")
 print(f"design.json updated, {written} new photo(s) saved in img/")

@@ -50,7 +50,7 @@
 
   function changed(opts) {
     G.refresh(opts);
-    G.save().then((ok) => setStatus(ok ? "Saved on this device" : "Couldn't save. Your browser may be in private mode."));
+    G.save().then((ok) => { setStatus(ok ? "Saved on this device" : "Couldn't save. Your browser may be in private mode."); drawChanges(); });
     setStatus("Saving…");
   }
 
@@ -133,6 +133,7 @@
             <summary>Save or share</summary>
             <div>
               <p>Your changes only show on this phone or computer. To put them on the real site, download your design and send the file to ${esc(S().shop.helper || "Trylen")}.</p>
+              <div class="ed-changes"></div>
               <button type="button" class="ed-btn ed-primary" data-act="download">Download my design</button>
               <button type="button" class="ed-btn" data-act="open">Open a design file</button>
               <button type="button" class="ed-btn ed-danger" data-act="reset">Undo all my changes</button>
@@ -146,6 +147,7 @@
     $(".ed-done", panel).addEventListener("click", close);
     $$(".ed-tabs button", panel).forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; draw(); }));
     $('[data-act="download"]', panel).addEventListener("click", download);
+    $(".ed-more", panel).addEventListener("toggle", drawChanges);
     $('[data-act="open"]', panel).addEventListener("click", importFile);
     $('[data-act="reset"]', panel).addEventListener("click", async () => {
       if (!confirm("Undo every change you've made? This can't be taken back.")) return;
@@ -565,10 +567,59 @@
     });
   }
 
+
+  /* ---------- What changed (compared with the live site) ---------- */
+
+  const THEME_LABELS = { page: "Background color", header: "Top bar color", text: "Text & button color", accent: "Accent color", radius: "Corners", ratio: "Product photo shape", heading: "Title font", body: "Everyday font" };
+  const SHOP_LABELS = { name: "Shop name", freeShipping: "Free shipping over" };
+  const P_LABELS = { name: "name", price: "price", blurb: "description", fabric: "fabric", buy: "buy link" };
+  const short = (v) => { v = String(v ?? ""); return v.length > 60 ? v.slice(0, 57) + "…" : v; };
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+  function changes() {
+    const base = G.defaults(), cur = S(), out = [];
+    for (const k in SHOP_LABELS) if (!same(base.shop[k], cur.shop[k])) out.push(`${SHOP_LABELS[k]}: "${short(base.shop[k])}" → "${short(cur.shop[k])}"`);
+    for (const k in THEME_LABELS) if (!same(base.theme[k], cur.theme[k])) out.push(`${THEME_LABELS[k]}: ${base.theme[k]} → ${cur.theme[k]}`);
+    for (const [label, k] of WORDS) if (!same(base.text[k], cur.text[k])) out.push(`${label}: "${short(base.text[k])}" → "${short(cur.text[k])}"`);
+    if (!same(base.text.announce, cur.text.announce) && !WORDS.some(([, k]) => k === "announce")) out.push("Top banner changed");
+    for (const [label, k] of PHOTOS) if (!same(base.images[k], cur.images[k])) out.push(`New photo: ${label}`);
+
+    const was = new Map(base.products.map((p) => [p.slug, p]));
+    const now = new Map(cur.products.map((p) => [p.slug, p]));
+    for (const p of cur.products) {
+      const o = was.get(p.slug);
+      if (!o) { out.push(`Added product: ${p.name} ($${p.price})`); continue; }
+      const bits = [];
+      for (const k in P_LABELS) if (!same(o[k], p[k])) bits.push(k === "price" ? `price $${o.price} → $${p.price}` : k === "name" ? `renamed from "${o.name}"` : `${P_LABELS[k]} changed`);
+      if (!same(o.sizes, p.sizes)) bits.push(`sizes now ${(p.sizes || []).join(", ") || "none"}`);
+      if (!same(o.tags, p.tags)) bits.push(`shows in ${(p.tags || []).join(", ") || "nothing"}`);
+      if (!same(o.details, p.details)) bits.push("details changed");
+      if (!same(o.images, p.images)) {
+        const added = (p.images || []).filter((x) => !(o.images || []).includes(x)).length;
+        const gone = (o.images || []).filter((x) => !(p.images || []).includes(x)).length;
+        bits.push([added && `${added} photo${added > 1 ? "s" : ""} added`, gone && `${gone} removed`, !added && !gone && "photo order changed"].filter(Boolean).join(", "));
+      }
+      if (bits.length) out.push(`${p.name}: ${bits.join("; ")}`);
+    }
+    for (const o of base.products) if (!now.has(o.slug)) out.push(`Deleted product: ${o.name}`);
+    const order = (list) => list.filter((p) => was.has(p.slug) && now.has(p.slug)).map((p) => p.slug).join();
+    if (order(base.products) !== order(cur.products)) out.push("Product order changed");
+    return out;
+  }
+
+  function drawChanges() {
+    const box = $(".ed-changes", panel);
+    if (!box) return;
+    const list = changes();
+    box.innerHTML = list.length
+      ? `<b>${list.length} change${list.length > 1 ? "s" : ""} so far</b><ul>${list.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`
+      : `<b>No changes yet</b>`;
+  }
+
   /* ---------- Save / share ---------- */
 
   function download() {
-    const data = JSON.stringify({ ...S(), savedAt: new Date().toISOString() }, null, 1);
+    const data = JSON.stringify({ ...S(), changes: changes(), savedAt: new Date().toISOString() }, null, 1);
     const blob = new Blob([data], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

@@ -344,6 +344,10 @@ textarea.ed-input { line-height: 1.45; }
 .ed-more div { display: grid; gap: 0.4rem; padding-top: 0.5rem; }
 .ed-more p { margin: 0 0 0.2rem; font-size: 0.82rem; line-height: 1.45; color: var(--e-dim); }
 
+.ed-changes { max-height: 30vh; overflow-y: auto; padding: 0.6rem 0.7rem; border-radius: 10px; background: #fff; font-size: 0.8rem; line-height: 1.4; }
+.ed-changes ul { margin: 0.35rem 0 0; padding-left: 1.1rem; color: var(--e-dim); }
+.ed-changes li { margin: 0.15rem 0; }
+
 /* on the page itself while editing */
 body.editing [data-k] {
   outline: 1.5px dashed transparent;
