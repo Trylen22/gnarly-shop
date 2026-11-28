@@ -935,6 +935,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .grid { grid-template-columns: repeat(2, 1fr); gap: 2rem 0.9rem; }
   .hero-media { grid-template-columns: 1fr 1fr; }
   .hero-media img:nth-child(3) { display: none; }
+  .hero-media img:nth-child(2) { order: -1; }
   .hero-foot { flex-direction: column; align-items: flex-start; }
   .note { grid-template-columns: 1fr; }
   .note-img { min-height: 420px; }
@@ -952,7 +953,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 @media (max-width: 480px) {
   .hero-media { grid-template-columns: 1fr; }
-  .hero-media img:nth-child(2) { display: none; }
+  .hero-media img:nth-child(1) { display: none; }
   .section-head { flex-direction: column; align-items: flex-start; }
 }
 
