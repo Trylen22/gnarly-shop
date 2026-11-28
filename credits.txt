@@ -1,0 +1,12 @@
+Product photos are from Unsplash (unsplash.com/license), used as placeholders.
+Swap them for real product photos before selling anything.
+Each photo: https://unsplash.com/photos/<filename without .jpg>
+
+2A4CxA33aA8 Tycho Atsma | 6x6YOzVBmQE, qgH8UodL9fY, y_UeciTWris Bach Tran
+DDp1KqQbBj0 ola szkolda | JXwd5kOSVGw Alex Shaw | RTKQnAeWO_s mahdi chaghari
+mvJ2xG6u-rY, YLJxTG_dF3I Good Faces | ZMwmDwlwvik DIEU | cJewyfbYNEw Daniel Lin
+gs9-90ctchU, ivnS7HAg77Q Frank Ching | nO_9U2jTxgQ, hRWt3Bw4a3U Seongil Park
+iQKRozVKpNw Dynamic Wang | lOuS_kzJrW4 Yoel Peterson | rcshazXaJCM Happy Face Emoji
+wJp5lfNU9G4 Raychan | xhlCqsIpNn0 Nicholas Ng
+
+Geist Serif and Geist: SIL Open Font License 1.1.
