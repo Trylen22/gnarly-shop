@@ -87,7 +87,7 @@
 
 .ed-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 0.25rem;
   margin: 0 1.2rem;
   padding: 0.25rem;
@@ -99,7 +99,7 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--e-dim);
 }
@@ -347,6 +347,48 @@ textarea.ed-input { line-height: 1.45; }
 .ed-changes { max-height: 30vh; overflow-y: auto; padding: 0.6rem 0.7rem; border-radius: 10px; background: #fff; font-size: 0.8rem; line-height: 1.4; }
 .ed-changes ul { margin: 0.35rem 0 0; padding-left: 1.1rem; color: var(--e-dim); }
 .ed-changes li { margin: 0.15rem 0; }
+
+.ed-intro-pin {
+  position: sticky;
+  top: -0.6rem;
+  z-index: 2;
+  margin: 0 -1.2rem;
+  padding: 0.6rem 1.2rem 0.7rem;
+  background: var(--e-bg);
+  box-shadow: 0 8px 12px -10px rgb(0 0 0 / 0.15);
+}
+.ed-intro-play {
+  position: absolute;
+  right: 1.75rem;
+  bottom: 1.25rem;
+  height: 34px;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 99px;
+  background: var(--e-ink);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.ed-intro-play:hover { background: var(--e-pink); }
+.ed-intro-prev {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  aspect-ratio: 2 / 1;
+  margin-top: 0;
+  padding: 1rem;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
+  text-align: center;
+  overflow: hidden;
+}
+.ed-intro-big { font-size: 1.9rem; line-height: 1.02; text-wrap: balance; max-width: 92%; }
+.ed-intro-small { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.22em; }
+.ed-colors-3 { grid-template-columns: repeat(3, 1fr); }
+.ed-colors-3 .ed-color { flex-direction: column; align-items: flex-start; gap: 0.3rem; font-size: 0.78rem; }
 
 /* on the page itself while editing */
 body.editing [data-k]:empty { display: revert; min-width: 6em; }

@@ -33,6 +33,8 @@
       loaderSub: "",
       loaderFont: "",
       loaderWeight: 400,
+      loaderSpeed: 1,
+      loaderEvery: false,
       heading: "Geist Serif",
       body: "Geist",
     },
@@ -517,7 +519,7 @@
 
   function intro(done, force) {
     const seen = sessionStorage.getItem("gnarly-seen");
-    if (!force && (reduced || seen)) return done();
+    if (!force && (reduced || (seen && !state.theme.loaderEvery))) return done();
     sessionStorage.setItem("gnarly-seen", "1");
     const t = state.theme, x = state.text;
     const l = document.createElement("div");
@@ -528,6 +530,8 @@
     if (t.loaderSub) l.style.setProperty("--l-sub", t.loaderSub);
     if (t.loaderFont) { loadFont(t.loaderFont); l.style.setProperty("--l-font", `"${t.loaderFont}", Georgia, serif`); }
     if (t.loaderWeight) l.style.setProperty("--l-weight", t.loaderWeight);
+    const k = +t.loaderSpeed || 1;
+    l.style.setProperty("--l-k", k);
     const title = String(x.loaderTitle || "").trim() || S().name;
     const sub = String(x.loaderLine || "").trim();
     l.innerHTML = `<div class="loader-inner"><div class="loader-mark">${splitWords(title)}</div>${sub ? `<div class="loader-sub">${esc(sub)}</div>` : ""}</div>${sub ? "" : '<div class="loader-line"><i></i></div>'}`;
@@ -536,12 +540,12 @@
 
     const imgs = $$(".hero-media img");
     const ready = Promise.all(imgs.map((im) => (im.complete ? 1 : new Promise((r) => { im.onload = im.onerror = r; }))));
-    const minTime = new Promise((r) => setTimeout(r, 3200));
-    Promise.race([Promise.all([ready, minTime]), new Promise((r) => setTimeout(r, 6000))]).then(() => {
+    const minTime = new Promise((r) => setTimeout(r, 3200 * k));
+    Promise.race([Promise.all([ready, minTime]), new Promise((r) => setTimeout(r, 6000 * k))]).then(() => {
       l.classList.add("out");
       document.body.classList.remove("locked");
-      setTimeout(done, 450);
-      setTimeout(() => l.remove(), 1500);
+      setTimeout(done, 450 * k);
+      setTimeout(() => l.remove(), 1500 * k);
     });
   }
 

@@ -892,7 +892,7 @@ html[data-hero="short"] .hero-title { font-size: min(clamp(3rem, 8vw, 7.5rem), c
   text-wrap: balance;
 }
 .loader-mark .word { display: inline-flex; overflow: hidden; padding-bottom: 0.06em; vertical-align: top; }
-.loader-mark .ch { display: inline-block; transform: translateY(110%); animation: rise 1.3s var(--ease) forwards; animation-delay: calc(var(--i) * 75ms + 0.2s); }
+.loader-mark .ch { display: inline-block; transform: translateY(110%); animation: rise calc(1.3s * var(--l-k, 1)) var(--ease) forwards; animation-delay: calc((var(--i) * 75ms + 0.2s) * var(--l-k, 1)); }
 
 .loader-sub {
   margin-top: clamp(1.2rem, 4vw, 2.6rem);
@@ -903,7 +903,7 @@ html[data-hero="short"] .hero-title { font-size: min(clamp(3rem, 8vw, 7.5rem), c
   color: var(--l-sub, var(--ink));
   opacity: 0;
   transform: translateY(8px);
-  animation: subIn 1s var(--ease) 1.5s forwards;
+  animation: subIn calc(1s * var(--l-k, 1)) var(--ease) calc(1.5s * var(--l-k, 1)) forwards;
 }
 @keyframes subIn { to { opacity: 1; transform: none; } }
 
@@ -916,13 +916,13 @@ html[data-hero="short"] .hero-title { font-size: min(clamp(3rem, 8vw, 7.5rem), c
   transform: translateX(-50%);
   overflow: hidden;
 }
-.loader-line i { display: block; height: 100%; background: var(--l-ink, var(--ink)); transform: scaleX(0); transform-origin: left; animation: fill 2.4s var(--ease-in-out) 0.2s forwards; }
+.loader-line i { display: block; height: 100%; background: var(--l-ink, var(--ink)); transform: scaleX(0); transform-origin: left; animation: fill calc(2.4s * var(--l-k, 1)) var(--ease-in-out) 0.2s forwards; }
 
 .loader.out {
   clip-path: inset(0 0 100% 0);
-  transition: clip-path 1.3s var(--ease-in-out);
+  transition: clip-path calc(1.3s * var(--l-k, 1)) var(--ease-in-out);
 }
-.loader.out .loader-inner { transform: translateY(-12vh); transition: transform 1.3s var(--ease-in-out); }
+.loader.out .loader-inner { transform: translateY(-12vh); transition: transform calc(1.3s * var(--l-k, 1)) var(--ease-in-out); }
 
 @keyframes rise { to { transform: none; } }
 @keyframes fill { to { transform: scaleX(1); } }

@@ -34,8 +34,6 @@
     ["Last section title", "stageTitle"],
     ["Last section link", "stageLink"],
     ["Footer line", "footerLine", true],
-    ["Loading screen, big words", "loaderTitle"],
-    ["Loading screen, small words", "loaderLine"],
   ];
 
   const PHOTOS = [
@@ -127,6 +125,7 @@
           <button role="tab" data-tab="words">Words</button>
           <button role="tab" data-tab="photos">Photos</button>
           <button role="tab" data-tab="products">Products</button>
+          <button role="tab" data-tab="opening">Opening</button>
         </nav>
         <div class="ed-body"></div>
         <footer class="ed-foot">
@@ -237,8 +236,8 @@
   function draw() {
     $$(".ed-tabs button", panel).forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
     const body = $(".ed-body", panel);
-    body.innerHTML = { look: lookTab, words: wordsTab, photos: photosTab, products: productsTab }[tab]();
-    ({ look: bindLook, words: bindWords, photos: bindPhotos, products: bindProducts })[tab](body);
+    body.innerHTML = { look: lookTab, words: wordsTab, photos: photosTab, products: productsTab, opening: openingTab }[tab]();
+    ({ look: bindLook, words: bindWords, photos: bindPhotos, products: bindProducts, opening: bindOpening })[tab](body);
   }
 
   /* ---------- Look ---------- */
@@ -274,21 +273,6 @@
         <div class="ed-fonts ed-fonts-sm">
           ${G.FONTS.body.map((f) => `<button type="button" class="ed-font${f === t.body ? " on" : ""}" data-font="body" data-name="${f}" style="font-family:'${f}'">Add to cart<small>${f}</small></button>`).join("")}
         </div>
-      </section>
-      <section class="ed-sec">
-        <h3>Loading screen</h3>
-        <div class="ed-colors">
-          ${[["Background", "loaderBg", t.page], ["Big words", "loaderText", t.text], ["Small words", "loaderSub", t.text]].map(([l, k, fb]) => `
-            <label class="ed-color"><input type="color" data-theme="${k}" value="${t[k] || fb}"><span>${l}</span></label>`).join("")}
-        </div>
-        <label class="ed-field"><span>Font</span>
-          <select class="ed-input" data-loaderfont>
-            <option value="">Same as titles</option>
-            ${G.FONTS.heading.map((f) => `<option${f === t.loaderFont ? " selected" : ""}>${f}</option>`).join("")}
-          </select>
-        </label>
-        <button type="button" class="ed-btn" data-act="preview-intro">Play the loading screen</button>
-        <p class="ed-tip">Change its words in the Words tab.</p>
       </section>
       <section class="ed-sec">
         <h3>Big photos at the top</h3>
@@ -345,8 +329,6 @@
         changed({ textOnly: true });
       })
     );
-    $("[data-loaderfont]", body).addEventListener("change", (e) => { t.loaderFont = e.target.value; changed({ textOnly: true }); });
-    $('[data-act="preview-intro"]', body).addEventListener("click", () => G.previewIntro());
     $$("[data-hero]", body).forEach((b) =>
       b.addEventListener("click", () => {
         t.hero = b.dataset.hero;
@@ -418,6 +400,153 @@
 
   function bindPhotos(body) {
     $$("[data-photo]", body).forEach((b) => b.addEventListener("click", () => replacePhoto(b.dataset.photo)));
+  }
+
+
+  /* ---------- Opening (the loading screen) ---------- */
+
+  const INTRO_COLORS = [
+    { name: "Rose", bg: "#f0d3de", big: "#d49ab1", small: "#fef8fa" },
+    { name: "Soft blush", bg: "#f4e3e9", big: "#e0b6c6", small: "#ffffff" },
+    { name: "Bubblegum", bg: "#f7c6d9", big: "#e0679a", small: "#ffffff" },
+    { name: "Black & pink", bg: "#141012", big: "#f2b8cc", small: "#ffffff" },
+    { name: "Cream", bg: "#f6efe6", big: "#c9a27e", small: "#8a6a4f" },
+    { name: "White & black", bg: "#ffffff", big: "#111111", small: "#777777" },
+  ];
+  const INTRO_FONTS = ["Playfair Display", "Bodoni Moda", "DM Serif Display", "Cormorant Garamond", "Gloock", "Geist Serif", "Fraunces", "Syne", "Unbounded"];
+
+  function introVals() {
+    const t = S().theme, x = S().text;
+    return {
+      bg: t.loaderBg || t.page,
+      big: t.loaderText || t.text,
+      small: t.loaderSub || t.text,
+      font: t.loaderFont || t.heading,
+      weight: +t.loaderWeight || 400,
+      title: String(x.loaderTitle || "").trim() || S().shop.name,
+      line: String(x.loaderLine || "").trim(),
+    };
+  }
+
+  function openingTab() {
+    const t = S().theme, v = introVals();
+    INTRO_FONTS.forEach(G.loadFont);
+    const seg = (key, opts, cur) => `<div class="ed-seg">${opts.map(([l, val]) => `<button type="button" data-${key}="${val}" class="${String(cur) === String(val) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    return `
+      <p class="ed-tip">This is the screen people see for a few seconds when they first open the shop.</p>
+      <div class="ed-intro-pin">
+        <div class="ed-intro-prev" aria-hidden="true">
+          <div class="ed-intro-big"></div>
+          <div class="ed-intro-small"></div>
+        </div>
+        <button type="button" class="ed-intro-play" data-act="play">▶ Play it</button>
+      </div>
+
+      <section class="ed-sec">
+        <label class="ed-field"><span>Big words</span>
+          <input class="ed-input" data-intro="loaderTitle" value="${esc(S().text.loaderTitle || "")}" placeholder="${esc(S().shop.name)}">
+        </label>
+        <label class="ed-field"><span>Small words underneath <small>(leave empty to hide)</small></span>
+          <input class="ed-input" data-intro="loaderLine" value="${esc(S().text.loaderLine || "")}" placeholder="like your Instagram name">
+        </label>
+      </section>
+
+      <section class="ed-sec">
+        <h3>Colors</h3>
+        <div class="ed-presets">
+          ${INTRO_COLORS.map((c, i) => `<button type="button" class="ed-preset${c.bg === v.bg && c.big === v.big ? " on" : ""}" data-icolor="${i}">
+            <span class="sw" style="background:${c.bg}"><i style="background:${c.big}"></i><b style="background:${c.small}"></b></span>${c.name}</button>`).join("")}
+        </div>
+        <div class="ed-colors ed-colors-3">
+          ${[["Background", "loaderBg", v.bg], ["Big words", "loaderText", v.big], ["Small words", "loaderSub", v.small]].map(([l, k, val]) => `
+            <label class="ed-color"><input type="color" data-icol="${k}" value="${val}"><span>${l}</span></label>`).join("")}
+        </div>
+      </section>
+
+      <section class="ed-sec">
+        <h3>Font</h3>
+        <div class="ed-fonts">
+          ${INTRO_FONTS.map((f) => `<button type="button" class="ed-font${f === v.font ? " on" : ""}" data-ifont="${f}" style="font-family:'${f}'">${esc(v.title.split(" ").slice(0, 2).join(" "))}<small>${f}</small></button>`).join("")}
+        </div>
+      </section>
+
+      <section class="ed-sec">
+        <h3>Thickness</h3>
+        ${seg("iweight", [["Thin", 400], ["Medium", 500], ["Bold", 700]], v.weight)}
+      </section>
+
+      <section class="ed-sec">
+        <h3>Speed</h3>
+        ${seg("ispeed", [["Slow", 1.4], ["Normal", 1], ["Quick", 0.6]], +t.loaderSpeed || 1)}
+      </section>
+
+      <section class="ed-sec">
+        <h3>When it shows</h3>
+        ${seg("ievery", [["Once per visit", "no"], ["Every time", "yes"]], t.loaderEvery ? "yes" : "no")}
+        <p class="ed-tip">"Once per visit" shows it when someone opens the shop, but not again while they click around. "Every time" shows it whenever the home page opens.</p>
+      </section>`;
+  }
+
+  function drawIntroPreview(body) {
+    const v = introVals(), box = $(".ed-intro-prev", body);
+    if (!box) return;
+    box.style.background = v.bg;
+    const big = $(".ed-intro-big", box), small = $(".ed-intro-small", box);
+    big.textContent = v.title;
+    big.style.color = v.big;
+    big.style.fontFamily = `"${v.font}", Georgia, serif`;
+    big.style.fontWeight = v.weight;
+    small.textContent = v.line;
+    small.style.color = v.small;
+    small.hidden = !v.line;
+  }
+
+  function bindOpening(body) {
+    const t = S().theme;
+    const after = () => { changed({ textOnly: true }); drawIntroPreview(body); };
+    drawIntroPreview(body);
+    $('[data-act="play"]', body).addEventListener("click", () => G.previewIntro());
+    $$("[data-intro]", body).forEach((inp) =>
+      inp.addEventListener("input", () => {
+        S().text[inp.dataset.intro] = inp.value;
+        after();
+        $$("[data-ifont]", body).forEach((b) => (b.firstChild.textContent = introVals().title.split(" ").slice(0, 2).join(" ")));
+      })
+    );
+    $$("[data-icolor]", body).forEach((b) =>
+      b.addEventListener("click", () => {
+        const c = INTRO_COLORS[b.dataset.icolor];
+        Object.assign(t, { loaderBg: c.bg, loaderText: c.big, loaderSub: c.small });
+        $$("[data-icolor]", body).forEach((x) => x.classList.toggle("on", x === b));
+        $('[data-icol="loaderBg"]', body).value = c.bg;
+        $('[data-icol="loaderText"]', body).value = c.big;
+        $('[data-icol="loaderSub"]', body).value = c.small;
+        after();
+      })
+    );
+    $$("[data-icol]", body).forEach((inp) =>
+      inp.addEventListener("input", () => {
+        t[inp.dataset.icol] = inp.value;
+        $$("[data-icolor]", body).forEach((x) => x.classList.remove("on"));
+        after();
+      })
+    );
+    $$("[data-ifont]", body).forEach((b) =>
+      b.addEventListener("click", () => {
+        t.loaderFont = b.dataset.ifont;
+        $$("[data-ifont]", body).forEach((x) => x.classList.toggle("on", x === b));
+        after();
+      })
+    );
+    const segBind = (key, set) => $$(`[data-${key}]`, body).forEach((b) =>
+      b.addEventListener("click", () => {
+        set(b.dataset[key]);
+        $$(`[data-${key}]`, body).forEach((x) => x.classList.toggle("on", x === b));
+        after();
+      }));
+    segBind("iweight", (v) => (t.loaderWeight = +v));
+    segBind("ispeed", (v) => (t.loaderSpeed = +v));
+    segBind("ievery", (v) => (t.loaderEvery = v === "yes"));
   }
 
   /* ---------- Products ---------- */
@@ -602,7 +731,7 @@
 
   /* ---------- What changed (compared with the live site) ---------- */
 
-  const THEME_LABELS = { page: "Background color", header: "Top bar color", text: "Text & button color", accent: "Accent color", radius: "Corners", ratio: "Product photo shape", hero: "Big photos at the top", loaderBg: "Loading screen background", loaderText: "Loading screen big words color", loaderSub: "Loading screen small words color", loaderFont: "Loading screen font", heading: "Title font", body: "Everyday font" };
+  const THEME_LABELS = { page: "Background color", header: "Top bar color", text: "Text & button color", accent: "Accent color", radius: "Corners", ratio: "Product photo shape", hero: "Big photos at the top", loaderBg: "Loading screen background", loaderText: "Loading screen big words color", loaderSub: "Loading screen small words color", loaderFont: "Loading screen font", loaderWeight: "Loading screen thickness", loaderSpeed: "Loading screen speed", loaderEvery: "Loading screen shows every time", heading: "Title font", body: "Everyday font" };
   const SHOP_LABELS = { name: "Shop name", freeShipping: "Free shipping over" };
   const P_LABELS = { name: "name", price: "price", blurb: "description", fabric: "fabric", buy: "buy link" };
   const short = (v) => { v = String(v ?? ""); return v.length > 60 ? v.slice(0, 57) + "…" : v; };
@@ -613,6 +742,7 @@
     for (const k in SHOP_LABELS) if (!same(base.shop[k], cur.shop[k])) out.push(`${SHOP_LABELS[k]}: "${short(base.shop[k])}" → "${short(cur.shop[k])}"`);
     for (const k in THEME_LABELS) if (!same(base.theme[k], cur.theme[k])) out.push(`${THEME_LABELS[k]}: ${base.theme[k]} → ${cur.theme[k]}`);
     for (const [label, k] of WORDS) if (!same(base.text[k], cur.text[k])) out.push(`${label}: "${short(base.text[k])}" → "${short(cur.text[k])}"`);
+    for (const [label, k] of [["Loading screen big words", "loaderTitle"], ["Loading screen small words", "loaderLine"]]) if (!same(base.text[k], cur.text[k])) out.push(`${label}: "${short(base.text[k])}" → "${short(cur.text[k])}"`);
     if (!same(base.text.announce, cur.text.announce) && !WORDS.some(([, k]) => k === "announce")) out.push("Top banner changed");
     for (const [label, k] of PHOTOS) if (!same(base.images[k], cur.images[k])) out.push(`New photo: ${label}`);
 
