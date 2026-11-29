@@ -593,6 +593,30 @@ html[data-hero="short"] .hero-title { font-size: min(clamp(3rem, 8vw, 7.5rem), c
 .lb-next { right: 1rem; top: 50%; transform: translateY(-50%); }
 .lb-count { position: absolute; bottom: 1.2rem; left: 50%; transform: translateX(-50%); color: #fff; font-size: 0.9rem; opacity: 0.8; }
 
+.stale {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 96;
+  width: min(560px, calc(100vw - 2rem));
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  background: #1d1a1c;
+  color: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.25);
+  transform: translate(-50%, calc(100% + 2rem));
+  transition: transform 0.45s var(--ease);
+}
+.stale.on { transform: translate(-50%, 0); }
+.stale p { margin: 0 0 0.8rem; }
+.stale div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.stale button { min-height: 40px; padding: 0 1rem; border: 0; border-radius: 99px; font-weight: 600; font-size: 0.88rem; }
+.stale [data-new] { background: #d6336c; color: #fff; }
+.stale [data-keep] { background: rgb(255 255 255 / 0.14); color: #fff; }
+
 /* ---------- Collection page ---------- */
 
 .coll-head { padding: clamp(2.5rem, 6vw, 4.5rem) 0 1.5rem; }

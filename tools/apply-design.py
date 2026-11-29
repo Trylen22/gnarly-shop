@@ -7,7 +7,7 @@ Photos she uploaded are inside the file as data URLs. This writes each one to
 img/u-<hash>.jpg, swaps in the path, and saves design.json in the site root.
 Then commit and push; the live site picks it up in about a minute.
 """
-import base64, hashlib, json, pathlib, re, sys
+import base64, datetime, hashlib, json, pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src = pathlib.Path(sys.argv[1]).expanduser()
@@ -40,6 +40,8 @@ print(f"Riley's design{' from ' + saved[:16].replace('T', ' ') if saved else ''}
 print("\n".join(f"  - {c}" for c in changes) if changes else "  (no change list in this file)")
 print()
 
+design.pop("basedOn", None)
 design = fix(design)
+design["version"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 (root / "design.json").write_text(json.dumps(design, indent=1, ensure_ascii=False) + "\n")
 print(f"design.json updated, {written} new photo(s) saved in img/")

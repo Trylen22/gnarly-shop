@@ -816,7 +816,8 @@
   /* ---------- Save / share ---------- */
 
   function download() {
-    const data = JSON.stringify({ ...S(), changes: changes(), savedAt: new Date().toISOString() }, null, 1);
+    const { basedOn, version, ...cur } = S();
+    const data = JSON.stringify({ ...cur, changes: changes(), savedAt: new Date().toISOString() }, null, 1);
     const blob = new Blob([data], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

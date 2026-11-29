@@ -99,6 +99,7 @@
   };
 
   let state, published;
+  const pubVersion = () => (published && published.version) || "";
   const P = () => state.products;
   const S = () => state.shop;
   const bySlug = (s) => P().find((p) => p.slug === s);
@@ -790,7 +791,7 @@
     save() {
       clearTimeout(saveTimer);
       return new Promise((res) => {
-        saveTimer = setTimeout(() => store.set("design", clone(state)).then(() => res(true), () => res(false)), 350);
+        saveTimer = setTimeout(() => store.set("design", { ...clone(state), basedOn: pubVersion() }).then(() => res(true), () => res(false)), 350);
       });
     },
     async reset() {
@@ -812,7 +813,8 @@
   (async () => {
     published = await fetch("design.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const local = await store.get("design");
-    state = merge(published, local);
+    const stale = local && pubVersion() && local.basedOn !== pubVersion();
+    state = merge(published, stale ? null : local);
     applyTheme();
     shell();
     applyText();
@@ -823,5 +825,26 @@
       pages[page].draw();
     }
     document.dispatchEvent(new CustomEvent("gnarly:ready"));
+    if (stale) staleNotice(local);
   })();
+
+  function staleNotice(local) {
+    const bar = document.createElement("div");
+    bar.className = "stale";
+    bar.setAttribute("role", "status");
+    bar.innerHTML = `<p><b>The shop was updated.</b> You're seeing the new version. Changes you made on this device before the update are still saved.</p>
+      <div><button type="button" data-keep>Bring back my changes</button><button type="button" data-new>Use the new version</button></div>`;
+    document.body.appendChild(bar);
+    requestAnimationFrame(() => bar.classList.add("on"));
+    const done = () => { bar.classList.remove("on"); setTimeout(() => bar.remove(), 400); };
+    $("[data-new]", bar).addEventListener("click", async () => { await store.del("design"); done(); });
+    $("[data-keep]", bar).addEventListener("click", async () => {
+      const { basedOn, ...rest } = local;
+      state = merge(published, rest);
+      window.GNARLY.refresh();
+      await store.set("design", { ...clone(state), basedOn: pubVersion() });
+      done();
+      toast("Your changes are back. Download and send them to get them on the live site.");
+    });
+  }
 })();
