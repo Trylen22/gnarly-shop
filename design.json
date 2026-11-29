@@ -32,20 +32,27 @@
   "viewAll": "View all",
   "bestTitle": "Best Sellers",
   "bestLink": "See all best sellers",
-  "noteTitle": "",
-  "noteLine1": "",
-  "noteLine2": "",
   "stageTitle": "Big/Little Look book",
-  "stageLink": "",
   "footerLine": "@madeforthelane",
   "loaderTitle": "MADE FOR THE LANE",
-  "loaderLine": "RILEYBRAUD"
+  "loaderLine": "RILEYBRAUD",
+  "lookbookLine": "Clothes I made for AXO events."
  },
  "images": {
   "hero1": "img/u-31f40ce8913d.jpg",
   "hero2": "img/u-31f40ce8913d.jpg",
   "hero3": "img/u-31f40ce8913d.jpg",
-  "note": "img/riley.jpg"
+  "lookbook": [
+   "img/lb-01.webp",
+   "img/lb-02.webp",
+   "img/lb-03.webp",
+   "img/lb-04.webp",
+   "img/lb-05.webp",
+   "img/lb-06.webp",
+   "img/lb-07.webp",
+   "img/lb-08.webp",
+   "img/lb-09.webp"
+  ]
  },
  "products": [
   {

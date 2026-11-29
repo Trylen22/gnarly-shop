@@ -24,15 +24,12 @@
     ["Top banner", "announce"],
     ["Big photo caption", "heroLine"],
     ["Big photo button", "heroButton"],
-    ["First section title", "newTitle"],
-    ["“View all” button", "viewAll"],
-    ["Second section title", "bestTitle"],
-    ["Second section link", "bestLink"],
-    ["Your note (big text)", "noteTitle", true],
-    ["Note line 1", "noteLine1"],
-    ["Note line 2", "noteLine2"],
-    ["Last section title", "stageTitle"],
-    ["Last section link", "stageLink"],
+    ["New arrivals title", "newTitle"],
+    ["New arrivals “View all” button", "viewAll"],
+    ["Shop all title", "shopTitle"],
+    ["“See everything” button", "seeAll"],
+    ["Look book title", "stageTitle"],
+    ["Look book caption", "lookbookLine"],
     ["Footer line", "footerLine", true],
   ];
 
@@ -40,7 +37,6 @@
     ["Big photo, left", "hero1"],
     ["Big photo, middle", "hero2"],
     ["Big photo, right", "hero3"],
-    ["Photo next to your note", "note"],
   ];
 
   let G, panel, tab = "look", openSlug = null;
@@ -379,15 +375,32 @@
   /* ---------- Photos ---------- */
 
   function photosTab() {
+    const lb = S().images.lookbook || [];
     return `
-      <p class="ed-tip">${G.page === "home" ? "You can also tap a photo on the page to change it." : "These photos are on the home page."}</p>
+      <section class="ed-sec">
+        <h3>Look book</h3>
+        <p class="ed-tip">Photos for the look book at the bottom of the home page. Add as many as you like. Tap ← to move one earlier.</p>
+        <div class="ed-thumbs">
+          ${lb.map((im, j) => `
+            <div class="ed-thumb">
+              <img src="${esc(G.src(im))}" alt="">
+              ${j > 0 ? `<button type="button" data-lbup="${j}" title="Move earlier">←</button>` : ""}
+              <button type="button" class="x" data-lbrm="${j}" aria-label="Remove photo">×</button>
+            </div>`).join("")}
+          <button type="button" class="ed-thumb ed-addimg" data-lbadd>+<span>Add photos</span></button>
+        </div>
+      </section>
+      <section class="ed-sec">
+      <h3>Big photos at the top</h3>
+      <p class="ed-tip">${G.page === "home" ? "You can also tap a photo on the page to change it. Turn these on or off in Look." : "These photos are on the home page."}</p>
       <div class="ed-photo-grid">
         ${PHOTOS.map(([label, k]) => `
           <button type="button" class="ed-photo" data-photo="${k}">
             <img src="${esc(G.src(S().images[k]))}" alt="">
             <span>${label}</span><em>Change</em>
           </button>`).join("")}
-      </div>`;
+      </div>
+      </section>`;
   }
 
   async function replacePhoto(k) {
@@ -400,6 +413,21 @@
 
   function bindPhotos(body) {
     $$("[data-photo]", body).forEach((b) => b.addEventListener("click", () => replacePhoto(b.dataset.photo)));
+    const lb = () => (S().images.lookbook = S().images.lookbook || []);
+    $("[data-lbadd]", body).addEventListener("click", async () => {
+      const add = await pickPhotos(true);
+      if (!add.length) return;
+      lb().push(...add);
+      changed();
+      draw();
+    });
+    $$("[data-lbrm]", body).forEach((b) => b.addEventListener("click", () => { lb().splice(+b.dataset.lbrm, 1); changed(); draw(); }));
+    $$("[data-lbup]", body).forEach((b) => b.addEventListener("click", () => {
+      const j = +b.dataset.lbup, a = lb();
+      [a[j - 1], a[j]] = [a[j], a[j - 1]];
+      changed();
+      draw();
+    }));
   }
 
 
@@ -745,6 +773,13 @@
     for (const [label, k] of [["Loading screen big words", "loaderTitle"], ["Loading screen small words", "loaderLine"]]) if (!same(base.text[k], cur.text[k])) out.push(`${label}: "${short(base.text[k])}" → "${short(cur.text[k])}"`);
     if (!same(base.text.announce, cur.text.announce) && !WORDS.some(([, k]) => k === "announce")) out.push("Top banner changed");
     for (const [label, k] of PHOTOS) if (!same(base.images[k], cur.images[k])) out.push(`New photo: ${label}`);
+    {
+      const a = base.images.lookbook || [], b = cur.images.lookbook || [];
+      const added = b.filter((x) => !a.includes(x)).length, gone = a.filter((x) => !b.includes(x)).length;
+      if (added) out.push(`Look book: ${added} photo${added > 1 ? "s" : ""} added`);
+      if (gone) out.push(`Look book: ${gone} photo${gone > 1 ? "s" : ""} removed`);
+      if (!added && !gone && !same(a, b)) out.push("Look book: photo order changed");
+    }
 
     const was = new Map(base.products.map((p) => [p.slug, p]));
     const now = new Map(cur.products.map((p) => [p.slug, p]));

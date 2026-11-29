@@ -301,7 +301,7 @@ textarea.ed-input { line-height: 1.45; }
   background: var(--e-soft);
 }
 .ed-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.ed-thumb em, .ed-thumb [data-main] {
+.ed-thumb em, .ed-thumb [data-main], .ed-thumb [data-lbup] {
   position: absolute;
   left: 0.3rem; bottom: 0.3rem;
   padding: 0.15rem 0.45rem;

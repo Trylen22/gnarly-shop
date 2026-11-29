@@ -45,11 +45,14 @@
       newTitle: "New Arrivals",
       viewAll: "View all",
       bestTitle: "Best Sellers",
+      shopTitle: "Shop all",
+      seeAll: "See everything",
       bestLink: "See all best sellers",
       noteTitle: "I started this store because I love KATSEYE and felt inspired to make my own collection.",
       noteLine1: "Go Yoonchae!",
       noteLine2: "Riley",
-      stageTitle: "Stage Fits",
+      stageTitle: "Look book",
+      lookbookLine: "",
       stageLink: "See all Big/Little",
       footerLine: "Picked and shipped by Riley. Small batches, lots of pink.",
       loaderTitle: "",
@@ -59,7 +62,7 @@
       hero1: "img/mvJ2xG6u-rY.jpg",
       hero2: "img/nO_9U2jTxgQ.jpg",
       hero3: "img/y_UeciTWris.jpg",
-      note: "img/riley.jpg",
+      lookbook: [],
     },
     products: clone(window.PRODUCTS),
   };
@@ -164,9 +167,7 @@
       const longest = Math.max(...String(S().name).split(" ").map((w) => w.length), 1);
       ht.style.setProperty("--longest", longest);
     }
-    // the note band shows just the photo when all its words are cleared
-    const note = $(".note");
-    if (note) note.classList.toggle("note-solo", ["noteTitle", "noteLine1", "noteLine2"].every((k) => !String(state.text[k] || "").trim()) && !document.body.classList.contains("editing"));
+
     if (page === "home") document.title = S().name;
   }
 
@@ -185,8 +186,10 @@
     chev: '<svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg>',
   };
 
-  // menu bar: collections that have something in them (Best sellers lives in the dropdown)
-  const navColls = () => C.filter((c) => c.key !== "all" && c.key !== "best" && inTag(c.key).length).slice(0, 5);
+  // categories: the kinds of things she sells, only the ones with something in them.
+  // "New" and "Best seller" are badges on the cards, not places to go.
+  const BADGES = ["all", "new", "best"];
+  const cats = () => C.filter((c) => !BADGES.includes(c.key) && inTag(c.key).length);
 
   /* ---------------- Shell ---------------- */
 
@@ -204,13 +207,8 @@
           <a class="wordmark" href="index.html" data-shop-name></a>
           <nav class="nav" id="nav" aria-label="Main">
             <button class="icon-btn nav-close" aria-label="Close menu">${icon.close}</button>
-            <div class="nav-drop">
-              <button aria-expanded="false" aria-controls="drop">Collections ${icon.chev}</button>
-              <div class="drop-panel" id="drop">
-                ${C.filter((c) => c.key === "all" || inTag(c.key).length).map((c) => `<a href="collection.html?c=${c.key}">${c.label}</a>`).join("")}
-              </div>
-            </div>
-            ${navColls().map((c) => `<a href="collection.html?c=${c.key}"${cur(c.key)}>${c.label}</a>`).join("")}
+            <a href="collection.html?c=all"${cur("all")}>Shop all</a>
+            ${cats().slice(0, 5).map((c) => `<a href="collection.html?c=${c.key}"${cur(c.key)}>${c.label}</a>`).join("")}
           </nav>
           <div class="header-icons">
             <button class="icon-btn" data-open="search" aria-label="Search">${icon.search}</button>
@@ -231,7 +229,8 @@
             </div>
             <div>
               <h3>Shop</h3>
-              ${C.filter((c) => c.key === "all" || inTag(c.key).length).slice(0, 6).map((c) => `<a href="collection.html?c=${c.key}">${c.label}</a>`).join("")}
+              <a href="collection.html?c=all">Shop all</a>
+              ${cats().map((c) => `<a href="collection.html?c=${c.key}">${c.label}</a>`).join("")}
             </div>
             <div>
               <h3>Help</h3>
@@ -272,18 +271,6 @@
       </div>
       <div class="toast" role="status"></div>`
     );
-
-    const drop = $(".nav-drop");
-    const dropBtn = $("button", drop);
-    dropBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const open = drop.classList.toggle("open");
-      dropBtn.setAttribute("aria-expanded", open);
-    });
-    document.addEventListener("click", () => {
-      drop.classList.remove("open");
-      dropBtn.setAttribute("aria-expanded", "false");
-    });
 
     const nav = $("#nav");
     const menuBtn = $(".menu-btn");
@@ -451,7 +438,10 @@
 
   function card(p, { quick = true } = {}) {
     const alt = (p.images || [])[1];
-    const tag = (p.tags || []).includes("new") ? '<span class="card-tag">New</span>' : "";
+    const tg = p.tags || [];
+    const tag = tg.includes("new") || tg.includes("best")
+      ? `<span class="card-tags">${tg.includes("new") ? '<span class="card-tag">New</span>' : ""}${tg.includes("best") ? '<span class="card-tag">Best seller</span>' : ""}</span>`
+      : "";
     return `<article class="card-wrap">
       <a class="card" href="product.html?p=${p.slug}" data-slug="${p.slug}">
         <div class="card-media${alt ? " has-alt" : ""}">
@@ -551,15 +541,95 @@
 
   /* ---------------- Pages ---------------- */
 
+  let homeCat = "all";
+
+  /* ---------------- Look book ---------------- */
+
+  function lookbook() {
+    const box = $("#lb-grid");
+    if (!box) return;
+    const pics = (state.images.lookbook || []).filter(Boolean);
+    const editing = document.body.classList.contains("editing");
+    box.closest(".section").hidden = !pics.length && !editing;
+    box.innerHTML = pics.length
+      ? pics.map((p, i) => `<button type="button" class="lb-item" data-lb="${i}" aria-label="Open photo ${i + 1}"><img src="${src(p)}" alt="" loading="lazy"></button>`).join("")
+      : `<p class="grid-empty">No look book photos yet. Add them in Edit shop, Photos.</p>`;
+    $$("[data-lb]", box).forEach((b) => b.addEventListener("click", () => {
+      if (!document.body.classList.contains("editing")) openLightbox(pics, +b.dataset.lb);
+    }));
+  }
+
+  function openLightbox(pics, i) {
+    const lb = document.createElement("div");
+    lb.className = "lightbox";
+    lb.setAttribute("role", "dialog");
+    lb.setAttribute("aria-label", "Look book");
+    lb.innerHTML = `<img alt="">
+      <button type="button" class="lb-close" aria-label="Close">${icon.close}</button>
+      ${pics.length > 1 ? `<button type="button" class="lb-prev" aria-label="Previous photo">&#8249;</button><button type="button" class="lb-next" aria-label="Next photo">&#8250;</button><span class="lb-count"></span>` : ""}`;
+    const im = $("img", lb);
+    const show = (n) => {
+      i = (n + pics.length) % pics.length;
+      im.src = src(pics[i]);
+      const c = $(".lb-count", lb);
+      if (c) c.textContent = `${i + 1} / ${pics.length}`;
+    };
+    const close = () => { lb.classList.remove("on"); document.body.classList.remove("locked"); document.removeEventListener("keydown", key); setTimeout(() => lb.remove(), 300); };
+    const key = (e) => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") show(i + 1); if (e.key === "ArrowLeft") show(i - 1); };
+    lb.addEventListener("click", (e) => {
+      if (e.target.closest(".lb-next")) return show(i + 1);
+      if (e.target.closest(".lb-prev")) return show(i - 1);
+      if (e.target === lb || e.target.closest(".lb-close")) close();
+    });
+    let x0 = null;
+    lb.addEventListener("touchstart", (e) => (x0 = e.touches[0].clientX), { passive: true });
+    lb.addEventListener("touchend", (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+    document.addEventListener("keydown", key);
+    document.body.appendChild(lb);
+    document.body.classList.add("locked");
+    show(i);
+    requestAnimationFrame(() => lb.classList.add("on"));
+    $(".lb-close", lb).focus();
+  }
   const pages = {
     home: {
       init() {
         intro(() => requestAnimationFrame(() => $(".hero").classList.add("go")));
+        $("#home-chips")?.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-cat]");
+          if (!b || b.dataset.cat === homeCat) return;
+          homeCat = b.dataset.cat;
+          this.draw();
+        });
       },
       draw() {
-        grid($("#new-grid"), inTag("new").slice(0, 4));
-        grid($("#best-grid"), inTag("best").slice(0, 4));
-        grid($("#stage-grid"), inTag("stage").slice(0, 4));
+        const fresh = inTag("new");
+        grid($("#new-grid"), fresh.slice(0, 4));
+        // "View all" only when there are more new things than fit in the row
+        const va = $("#new-grid")?.closest(".section")?.querySelector(".view-all");
+        if (va) va.hidden = fresh.length <= 4;
+
+        // Shop all: everything, with category buttons that filter right here
+        const SHOW = 12;
+        const chips = $("#home-chips");
+        const list = cats();
+        if (!list.some((c) => c.key === homeCat)) homeCat = "all";
+        chips.hidden = list.length < 2;
+        chips.innerHTML = [{ key: "all", label: "Everything" }, ...list]
+          .map((c) => `<button class="chip" data-cat="${c.key}" aria-pressed="${c.key === homeCat}">${esc(c.label)}</button>`).join("");
+        const items = inTag(homeCat);
+        grid($("#all-grid"), items.slice(0, SHOW));
+        const more = $("#all-more");
+        if (more) {
+          more.hidden = items.length <= SHOW;
+          $("a", more).href = `collection.html?c=${homeCat}`;
+        }
+        lookbook();
       },
     },
 
@@ -571,7 +641,8 @@
           key = new URLSearchParams(location.search).get("c") || "all";
           if (!C.some((c) => c.key === key)) key = "all";
           const chips = $(".chips");
-          chips.innerHTML = C.filter((c) => c.key === "all" || c.key === key || inTag(c.key).length).map((c) => `<button class="chip" data-k-coll="${c.key}">${c.label}</button>`).join("");
+          const opts = [C[0], ...(BADGES.includes(key) && key !== "all" ? [C.find((c) => c.key === key)] : []), ...cats()];
+          chips.innerHTML = opts.map((c) => `<button class="chip" data-k-coll="${c.key}">${c.label}</button>`).join("");
           chips.addEventListener("click", (e) => {
             const b = e.target.closest(".chip");
             if (!b) return;
