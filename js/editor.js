@@ -34,6 +34,8 @@
     ["Last section title", "stageTitle"],
     ["Last section link", "stageLink"],
     ["Footer line", "footerLine", true],
+    ["Loading screen, big words", "loaderTitle"],
+    ["Loading screen, small words", "loaderLine"],
   ];
 
   const PHOTOS = [
@@ -274,6 +276,27 @@
         </div>
       </section>
       <section class="ed-sec">
+        <h3>Loading screen</h3>
+        <div class="ed-colors">
+          ${[["Background", "loaderBg", t.page], ["Big words", "loaderText", t.text], ["Small words", "loaderSub", t.text]].map(([l, k, fb]) => `
+            <label class="ed-color"><input type="color" data-theme="${k}" value="${t[k] || fb}"><span>${l}</span></label>`).join("")}
+        </div>
+        <label class="ed-field"><span>Font</span>
+          <select class="ed-input" data-loaderfont>
+            <option value="">Same as titles</option>
+            ${G.FONTS.heading.map((f) => `<option${f === t.loaderFont ? " selected" : ""}>${f}</option>`).join("")}
+          </select>
+        </label>
+        <button type="button" class="ed-btn" data-act="preview-intro">Play the loading screen</button>
+        <p class="ed-tip">Change its words in the Words tab.</p>
+      </section>
+      <section class="ed-sec">
+        <h3>Big photos at the top</h3>
+        <div class="ed-seg">
+          ${[["Big", "big"], ["Short", "short"], ["Off", "off"]].map(([l, v]) => `<button type="button" data-hero="${v}" class="${(t.hero || "big") === v ? "on" : ""}">${l}</button>`).join("")}
+        </div>
+      </section>
+      <section class="ed-sec">
         <h3>Corners</h3>
         <div class="ed-seg">
           ${[["Sharp", 0], ["Soft", 10], ["Round", 22]].map(([l, v]) => `<button type="button" data-radius="${v}" class="${+t.radius === v ? "on" : ""}">${l}</button>`).join("")}
@@ -319,6 +342,15 @@
       b.addEventListener("click", () => {
         t.radius = +b.dataset.radius;
         $$("[data-radius]", body).forEach((x) => x.classList.toggle("on", x === b));
+        changed({ textOnly: true });
+      })
+    );
+    $("[data-loaderfont]", body).addEventListener("change", (e) => { t.loaderFont = e.target.value; changed({ textOnly: true }); });
+    $('[data-act="preview-intro"]', body).addEventListener("click", () => G.previewIntro());
+    $$("[data-hero]", body).forEach((b) =>
+      b.addEventListener("click", () => {
+        t.hero = b.dataset.hero;
+        $$("[data-hero]", body).forEach((x) => x.classList.toggle("on", x === b));
         changed({ textOnly: true });
       })
     );
@@ -570,7 +602,7 @@
 
   /* ---------- What changed (compared with the live site) ---------- */
 
-  const THEME_LABELS = { page: "Background color", header: "Top bar color", text: "Text & button color", accent: "Accent color", radius: "Corners", ratio: "Product photo shape", heading: "Title font", body: "Everyday font" };
+  const THEME_LABELS = { page: "Background color", header: "Top bar color", text: "Text & button color", accent: "Accent color", radius: "Corners", ratio: "Product photo shape", hero: "Big photos at the top", loaderBg: "Loading screen background", loaderText: "Loading screen big words color", loaderSub: "Loading screen small words color", loaderFont: "Loading screen font", heading: "Title font", body: "Everyday font" };
   const SHOP_LABELS = { name: "Shop name", freeShipping: "Free shipping over" };
   const P_LABELS = { name: "name", price: "price", blurb: "description", fabric: "fabric", buy: "buy link" };
   const short = (v) => { v = String(v ?? ""); return v.length > 60 ? v.slice(0, 57) + "…" : v; };

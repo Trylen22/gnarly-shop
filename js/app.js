@@ -27,6 +27,12 @@
       accent: "#c2255c",
       radius: 0,
       ratio: "4 / 5",
+      hero: "big",
+      loaderBg: "",
+      loaderText: "",
+      loaderSub: "",
+      loaderFont: "",
+      loaderWeight: 400,
       heading: "Geist Serif",
       body: "Geist",
     },
@@ -42,8 +48,10 @@
       noteLine1: "Go Yoonchae!",
       noteLine2: "Riley",
       stageTitle: "Stage Fits",
-      stageLink: "See all stage fits",
+      stageLink: "See all Big/Little",
       footerLine: "Picked and shipped by Riley. Small batches, lots of pink.",
+      loaderTitle: "",
+      loaderLine: "",
     },
     images: {
       hero1: "img/mvJ2xG6u-rY.jpg",
@@ -121,6 +129,7 @@
     r.setProperty("--oxblood", t.accent);
     r.setProperty("--radius", t.radius + "px");
     r.setProperty("--ratio", t.ratio);
+    document.documentElement.dataset.hero = t.hero || "big";
     loadFont(t.heading);
     loadFont(t.body);
     r.setProperty("--serif", `"${t.heading}", Georgia, serif`);
@@ -174,6 +183,9 @@
     chev: '<svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg>',
   };
 
+  // menu bar: collections that have something in them (Best sellers lives in the dropdown)
+  const navColls = () => C.filter((c) => c.key !== "all" && c.key !== "best" && inTag(c.key).length).slice(0, 5);
+
   /* ---------------- Shell ---------------- */
 
   function shell() {
@@ -193,14 +205,10 @@
             <div class="nav-drop">
               <button aria-expanded="false" aria-controls="drop">Collections ${icon.chev}</button>
               <div class="drop-panel" id="drop">
-                ${C.map((c) => `<a href="collection.html?c=${c.key}">${c.label}</a>`).join("")}
+                ${C.filter((c) => c.key === "all" || inTag(c.key).length).map((c) => `<a href="collection.html?c=${c.key}">${c.label}</a>`).join("")}
               </div>
             </div>
-            <a href="collection.html?c=new"${cur("new")}>New arrivals</a>
-            <a href="collection.html?c=dresses"${cur("dresses")}>Dresses</a>
-            <a href="collection.html?c=tops"${cur("tops")}>Tops</a>
-            <a href="collection.html?c=sets"${cur("sets")}>Sets</a>
-            <a href="collection.html?c=stage"${cur("stage")}>Stage fits</a>
+            ${navColls().map((c) => `<a href="collection.html?c=${c.key}"${cur(c.key)}>${c.label}</a>`).join("")}
           </nav>
           <div class="header-icons">
             <button class="icon-btn" data-open="search" aria-label="Search">${icon.search}</button>
@@ -221,7 +229,7 @@
             </div>
             <div>
               <h3>Shop</h3>
-              ${C.slice(0, 5).map((c) => `<a href="collection.html?c=${c.key}">${c.label}</a>`).join("")}
+              ${C.filter((c) => c.key === "all" || inTag(c.key).length).slice(0, 6).map((c) => `<a href="collection.html?c=${c.key}">${c.label}</a>`).join("")}
             </div>
             <div>
               <h3>Help</h3>
@@ -507,25 +515,33 @@
 
   /* ---------------- Loader ---------------- */
 
-  function intro(done) {
+  function intro(done, force) {
     const seen = sessionStorage.getItem("gnarly-seen");
-    if (reduced || seen) return done();
+    if (!force && (reduced || seen)) return done();
     sessionStorage.setItem("gnarly-seen", "1");
+    const t = state.theme, x = state.text;
     const l = document.createElement("div");
     l.className = "loader";
     l.setAttribute("aria-hidden", "true");
-    l.innerHTML = `<div class="loader-mark">${splitWords(S().name)}</div><div class="loader-line"><i></i></div>`;
+    if (t.loaderBg) l.style.setProperty("--l-bg", t.loaderBg);
+    if (t.loaderText) l.style.setProperty("--l-ink", t.loaderText);
+    if (t.loaderSub) l.style.setProperty("--l-sub", t.loaderSub);
+    if (t.loaderFont) { loadFont(t.loaderFont); l.style.setProperty("--l-font", `"${t.loaderFont}", Georgia, serif`); }
+    if (t.loaderWeight) l.style.setProperty("--l-weight", t.loaderWeight);
+    const title = String(x.loaderTitle || "").trim() || S().name;
+    const sub = String(x.loaderLine || "").trim();
+    l.innerHTML = `<div class="loader-inner"><div class="loader-mark">${splitWords(title)}</div>${sub ? `<div class="loader-sub">${esc(sub)}</div>` : ""}</div>${sub ? "" : '<div class="loader-line"><i></i></div>'}`;
     document.body.appendChild(l);
     document.body.classList.add("locked");
 
     const imgs = $$(".hero-media img");
     const ready = Promise.all(imgs.map((im) => (im.complete ? 1 : new Promise((r) => { im.onload = im.onerror = r; }))));
-    const minTime = new Promise((r) => setTimeout(r, 1500));
-    Promise.race([Promise.all([ready, minTime]), new Promise((r) => setTimeout(r, 4000))]).then(() => {
+    const minTime = new Promise((r) => setTimeout(r, 3200));
+    Promise.race([Promise.all([ready, minTime]), new Promise((r) => setTimeout(r, 6000))]).then(() => {
       l.classList.add("out");
       document.body.classList.remove("locked");
-      setTimeout(done, 350);
-      setTimeout(() => l.remove(), 1200);
+      setTimeout(done, 450);
+      setTimeout(() => l.remove(), 1500);
     });
   }
 
@@ -551,7 +567,7 @@
           key = new URLSearchParams(location.search).get("c") || "all";
           if (!C.some((c) => c.key === key)) key = "all";
           const chips = $(".chips");
-          chips.innerHTML = C.map((c) => `<button class="chip" data-k-coll="${c.key}">${c.label}</button>`).join("");
+          chips.innerHTML = C.filter((c) => c.key === "all" || c.key === key || inTag(c.key).length).map((c) => `<button class="chip" data-k-coll="${c.key}">${c.label}</button>`).join("");
           chips.addEventListener("click", (e) => {
             const b = e.target.closest(".chip");
             if (!b) return;
@@ -713,6 +729,7 @@
       return this.save();
     },
     hasLocal: () => store.get("design").then((d) => !!d),
+    previewIntro: () => intro(() => {}, true),
   };
 
   /* ---------------- Boot ---------------- */

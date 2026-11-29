@@ -1,1 +1,175 @@
-{}
+{
+ "shop": {
+  "name": "madeforthelane",
+  "owner": "Riley",
+  "freeShipping": 150,
+  "cartCheckout": "",
+  "searchHint": "Search cardigans, pleats, sets",
+  "tagline": "Small batches, lots of pink.",
+  "helper": "Trylen"
+ },
+ "theme": {
+  "page": "#f5e6ea",
+  "header": "#fbf7f7",
+  "text": "#000000",
+  "accent": "#c2255c",
+  "radius": 10,
+  "ratio": "4 / 5",
+  "heading": "Syne",
+  "body": "Geist",
+  "hero": "off",
+  "loaderBg": "#f0d3de",
+  "loaderText": "#d49ab1",
+  "loaderSub": "#fef8fa",
+  "loaderFont": "Playfair Display",
+  "loaderWeight": 500
+ },
+ "text": {
+  "announce": "Pick up in Ruston, LA",
+  "heroLine": "",
+  "heroButton": "Shop new arrivals",
+  "newTitle": "New Arrivals",
+  "viewAll": "View all",
+  "bestTitle": "Best Sellers",
+  "bestLink": "See all best sellers",
+  "noteTitle": "",
+  "noteLine1": "",
+  "noteLine2": "",
+  "stageTitle": "Big/Little Look book",
+  "stageLink": "",
+  "footerLine": "@madeforthelane",
+  "loaderTitle": "MADE FOR THE LANE",
+  "loaderLine": "RILEYBRAUD"
+ },
+ "images": {
+  "hero1": "img/u-31f40ce8913d.jpg",
+  "hero2": "img/u-31f40ce8913d.jpg",
+  "hero3": "img/u-31f40ce8913d.jpg",
+  "note": "img/riley.jpg"
+ },
+ "products": [
+  {
+   "slug": "baddie-ruffle-dress",
+   "name": "Cosmetic Bag",
+   "price": 16,
+   "images": [
+    "img/u-2abe6e98bd31.jpg"
+   ],
+   "tags": [
+    "new",
+    "best",
+    "accessories"
+   ],
+   "sizes": [
+    "One size"
+   ],
+   "blurb": "8 x 7 zipper pouch",
+   "fabric": "",
+   "details": [
+    "Vinyl Patch and letters"
+   ],
+   "buy": ""
+  },
+  {
+   "slug": "encore-ruffle-corset-set",
+   "name": "Retro Cup",
+   "price": 16,
+   "images": [
+    "img/u-bc078dbb3129.jpg",
+    "img/u-1b20b589bbaf.jpg"
+   ],
+   "tags": [
+    "best",
+    "accessories"
+   ],
+   "sizes": [],
+   "blurb": "16 oz. glass cup with bamboo lid. Glass straw included.",
+   "fabric": "",
+   "details": [
+    "Vinyl graphic"
+   ],
+   "buy": ""
+  },
+  {
+   "slug": "layered-vest-shirt-dress",
+   "name": "All Love Mock neck sweatshirt",
+   "price": 60,
+   "images": [
+    "img/u-56e96ef88a32.jpg"
+   ],
+   "tags": [
+    "best",
+    "sweatshirts"
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "blurb": "Heathered gray mock neck with fleece lining",
+   "fabric": "Cotton blend",
+   "details": [
+    "Vinyl design"
+   ],
+   "buy": ""
+  },
+  {
+   "slug": "candy-track-set",
+   "name": "Sticker Decal",
+   "price": 5,
+   "images": [
+    "img/u-5cdb3af0e9d9.jpg"
+   ],
+   "tags": [
+    "best",
+    "accessories"
+   ],
+   "sizes": [],
+   "blurb": "Greek letters sticker decal in white.",
+   "fabric": "",
+   "details": [],
+   "buy": ""
+  },
+  {
+   "slug": "dance-practice-crop",
+   "name": "Claw Clip",
+   "price": 6,
+   "images": [],
+   "tags": [
+    "new",
+    "accessories"
+   ],
+   "sizes": [
+    "One size"
+   ],
+   "blurb": "",
+   "fabric": "",
+   "details": [],
+   "buy": ""
+  },
+  {
+   "slug": "campus-plaid-set",
+   "name": "Patch Sweatshirt",
+   "price": 35,
+   "images": [],
+   "tags": [
+    "best",
+    "sweatshirts"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "blurb": "",
+   "fabric": "",
+   "details": [],
+   "buy": ""
+  }
+ ]
+}

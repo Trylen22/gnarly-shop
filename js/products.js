@@ -232,10 +232,7 @@ window.COLLECTIONS = [
   { key: "all", label: "Shop all" },
   { key: "new", label: "New arrivals" },
   { key: "best", label: "Best sellers" },
-  { key: "dresses", label: "Dresses" },
-  { key: "tops", label: "Tops" },
-  { key: "sets", label: "Sets" },
-  { key: "stage", label: "Stage fits" },
-  { key: "bottoms", label: "Bottoms" },
-  { key: "outerwear", label: "Outerwear" },
+  { key: "sweatshirts", label: "Sweatshirts" },
+  { key: "accessories", label: "Accessories" },
+  { key: "stage", label: "Big/Little" },
 ];
