@@ -177,7 +177,10 @@
    "slug": "campus-plaid-set",
    "name": "Patch Sweatshirt",
    "price": 35,
-   "images": [],
+   "images": [
+    "img/u-fe2c1ebacc48.jpg",
+    "img/u-c486a23758e4.jpg"
+   ],
    "tags": [
     "best",
     "sweatshirts"
@@ -195,5 +198,5 @@
    "buy": ""
   }
  ],
- "version": "2026-11-29T03:08:05+00:00"
+ "version": "2026-11-29T03:08:18+00:00"
 }
