@@ -6,7 +6,9 @@
   "cartCheckout": "",
   "searchHint": "Search cardigans, pleats, sets",
   "tagline": "Small batches, lots of pink.",
-  "helper": "Trylen"
+  "helper": "Trylen",
+  "repo": "Trylen22/gnarly-shop",
+  "branch": "main"
  },
  "theme": {
   "page": "#f5e6ea",
@@ -15,14 +17,16 @@
   "accent": "#c2255c",
   "radius": 10,
   "ratio": "4 / 5",
-  "heading": "Syne",
-  "body": "Geist",
   "hero": "off",
   "loaderBg": "#f0d3de",
   "loaderText": "#d49ab1",
   "loaderSub": "#fef8fa",
   "loaderFont": "Playfair Display",
-  "loaderWeight": 500
+  "loaderWeight": 500,
+  "loaderSpeed": 1,
+  "loaderEvery": false,
+  "heading": "Syne",
+  "body": "Geist"
  },
  "text": {
   "announce": "Pick up in Ruston, LA",
@@ -31,12 +35,18 @@
   "newTitle": "New Arrivals",
   "viewAll": "View all",
   "bestTitle": "Best Sellers",
+  "shopTitle": "Shop all",
+  "seeAll": "See everything",
   "bestLink": "See all best sellers",
+  "noteTitle": "I started this store because I love KATSEYE and felt inspired to make my own collection.",
+  "noteLine1": "Go Yoonchae!",
+  "noteLine2": "Riley",
   "stageTitle": "Big/Little Look book",
+  "lookbookLine": "Clothes I made for AXO events.",
+  "stageLink": "See all Big/Little",
   "footerLine": "@madeforthelane",
   "loaderTitle": "MADE FOR THE LANE",
-  "loaderLine": "RILEYBRAUD",
-  "lookbookLine": "Clothes I made for AXO events."
+  "loaderLine": "RILEYBRAUD"
  },
  "images": {
   "hero1": "img/u-31f40ce8913d.jpg",
@@ -128,13 +138,16 @@
    "name": "Sticker Decal",
    "price": 5,
    "images": [
+    "img/u-c2123f2b93b4.jpg",
     "img/u-5cdb3af0e9d9.jpg"
    ],
    "tags": [
     "best",
     "accessories"
    ],
-   "sizes": [],
+   "sizes": [
+    "One size"
+   ],
    "blurb": "Greek letters sticker decal in white.",
    "fabric": "",
    "details": [],
@@ -181,5 +194,5 @@
    "buy": ""
   }
  ],
- "version": "2026-11-29T00:37:27+00:00"
+ "version": "2026-11-29T03:04:44+00:00"
 }
