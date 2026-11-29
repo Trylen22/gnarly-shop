@@ -39,7 +39,7 @@
     ["Big photo, right", "hero3"],
   ];
 
-  let G, panel, tab = "look", openSlug = null;
+  let G, panel, tab = "look", openSlug = null, publishing = false;
   const S = () => G.state;
 
   /* ---------- helpers ---------- */
@@ -125,29 +125,27 @@
         </nav>
         <div class="ed-body"></div>
         <footer class="ed-foot">
-          <span class="ed-status">Changes save on this device</span>
-          <details class="ed-more">
-            <summary>Save or share</summary>
-            <div>
-              <p>Your changes only show on this phone or computer until you publish them.</p>
-              <div class="ed-changes"></div>
-              <div class="ed-pub">
-                <button type="button" class="ed-btn ed-primary ed-big" data-act="publish">Publish to the live site</button>
-                <div class="ed-unlock" hidden>
-                  <label class="ed-field"><span>Publish password</span>
-                    <input class="ed-input" type="password" autocomplete="current-password" data-pw placeholder="The password ${esc(S().shop.helper || "Trylen")} gave you">
-                  </label>
-                  <button type="button" class="ed-btn ed-primary" data-act="unlock">Unlock and publish</button>
-                </div>
-                <p class="ed-pubmsg" role="status"></p>
+          <div class="ed-pub">
+            <button type="button" class="ed-btn ed-primary ed-big" data-act="publish">Publish to the live site</button>
+            <div class="ed-unlock" hidden>
+              <label class="ed-field"><span>Publish password</span>
+                <input class="ed-input" type="password" autocomplete="current-password" data-pw placeholder="The password ${esc(S().shop.helper || "Trylen")} gave you">
+              </label>
+              <div class="ed-row2">
+                <button type="button" class="ed-btn ed-primary" data-act="unlock">Unlock and publish</button>
+                <button type="button" class="ed-btn" data-act="cancel-unlock">Cancel</button>
               </div>
-              <details class="ed-other"><summary>Other options</summary>
-                <div>
-                  <button type="button" class="ed-btn" data-act="download">Download my design</button>
-                  <button type="button" class="ed-btn" data-act="open">Open a design file</button>
-                  <button type="button" class="ed-btn ed-danger" data-act="reset">Undo all my changes</button>
-                </div>
-              </details>
+            </div>
+            <p class="ed-pubmsg" role="status"></p>
+            <span class="ed-status">Changes save on this device until you publish</span>
+          </div>
+          <details class="ed-more">
+            <summary>See what changed</summary>
+            <div>
+              <div class="ed-changes"></div>
+              <button type="button" class="ed-btn" data-act="download">Download my design</button>
+              <button type="button" class="ed-btn" data-act="open">Open a design file</button>
+              <button type="button" class="ed-btn ed-danger" data-act="reset">Undo all my changes</button>
             </div>
           </details>
         </footer>
@@ -161,6 +159,7 @@
     $('[data-act="publish"]', panel).addEventListener("click", () => publish());
     $('[data-act="unlock"]', panel).addEventListener("click", () => publish($("[data-pw]", panel).value));
     $("[data-pw]", panel).addEventListener("keydown", (e) => { if (e.key === "Enter") publish(e.target.value); });
+    $('[data-act="cancel-unlock"]', panel).addEventListener("click", () => { $(".ed-unlock", panel).hidden = true; drawChanges(); });
     $(".ed-more", panel).addEventListener("toggle", drawChanges);
     $('[data-act="open"]', panel).addEventListener("click", importFile);
     $('[data-act="reset"]', panel).addEventListener("click", async () => {
@@ -213,6 +212,7 @@
     inline(true);
     G.refresh();
     draw();
+    drawChanges();
   }
 
   function close() {
@@ -828,6 +828,12 @@
     box.innerHTML = list.length
       ? `<b>${list.length} change${list.length > 1 ? "s" : ""} so far</b><ul>${list.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`
       : `<b>No changes yet</b>`;
+    const btn = $('[data-act="publish"]', panel);
+    if (btn && !publishing) {
+      btn.textContent = list.length ? `Publish ${list.length} change${list.length > 1 ? "s" : ""}` : "Nothing new to publish";
+      btn.disabled = !list.length;
+      $(".ed-unlock", panel).hidden ||= !list.length;
+    }
   }
 
 
@@ -855,7 +861,6 @@
     return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
   }
 
-  let publishing = false;
   async function publish(pw) {
     if (publishing) return;
     const msg = $(".ed-pubmsg", panel), unlock = $(".ed-unlock", panel), btn = $('[data-act="publish"]', panel);
@@ -869,6 +874,7 @@
     }
     publishing = true;
     btn.disabled = true;
+    btn.textContent = "Publishing…";
     try {
       if (!token) {
         say("Checking the password…");
@@ -945,13 +951,12 @@
       draw();
       drawChanges();
       say("Published! Everyone will see it in about a minute.");
-      G.toast("Published! Live in about a minute.");
     } catch (e) {
       say(e.message || "Something went wrong. Try again.", true);
       if (!localStorage.getItem(TOKEN_KEY)) unlock.hidden = false;
     } finally {
       publishing = false;
-      btn.disabled = false;
+      drawChanges();
     }
   }
 

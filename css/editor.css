@@ -335,11 +335,14 @@ textarea.ed-input { line-height: 1.45; }
 .ed-addimg span { font-size: 0.72rem; font-weight: 600; }
 
 .ed-foot {
+  max-height: 60%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.75rem 1.2rem 0.9rem;
   border-top: 1px solid var(--e-line);
   background: var(--e-soft);
 }
-.ed-status { display: block; font-size: 0.8rem; color: var(--e-dim); }
+.ed-status { display: block; font-size: 0.78rem; color: var(--e-dim); text-align: center; }
 .ed-more summary { margin-top: 0.35rem; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
 .ed-more div { display: grid; gap: 0.4rem; padding-top: 0.5rem; }
 .ed-more p { margin: 0 0 0.2rem; font-size: 0.82rem; line-height: 1.45; color: var(--e-dim); }
@@ -393,6 +396,8 @@ textarea.ed-input { line-height: 1.45; }
 .ed-pub { display: grid; gap: 0.5rem; }
 .ed-big { min-height: 48px; font-size: 0.95rem; }
 .ed-unlock { display: grid; gap: 0.4rem; }
+.ed-unlock[hidden] { display: none; }
+.ed-row2 { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; }
 .ed-unlock .ed-field { margin: 0.3rem 0 0; }
 .ed-pubmsg { margin: 0; font-size: 0.84rem; font-weight: 600; color: #1f7a4d; min-height: 1.2em; }
 .ed-pubmsg.bad { color: #b3261e; }
