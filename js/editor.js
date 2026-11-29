@@ -893,6 +893,7 @@
           localStorage.removeItem(TOKEN_KEY);
           throw new Error("The publish key has expired or was turned off. Ask " + (S().shop.helper || "Trylen") + " for a new one.");
         }
+        if (r.status === 403 || r.status === 404) throw new Error("The publish key isn't allowed to save changes yet. Ask " + (S().shop.helper || "Trylen") + " to give it write access.");
         if (!r.ok) throw new Error(`GitHub said no (${r.status}). Try again in a minute.`);
         return r.json();
       };

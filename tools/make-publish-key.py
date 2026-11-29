@@ -35,7 +35,13 @@ try:
         perms = json.load(r).get("permissions", {})
 except Exception as e:
     sys.exit(f"GitHub didn't accept that token: {e}")
-if not perms.get("push"):
+# that reports the account's rights, not the token's, so also try a harmless write (an unused blob)
+req = urllib.request.Request("https://api.github.com/repos/Trylen22/gnarly-shop/git/blobs", method="POST",
+                             data=json.dumps({"content": "publish check", "encoding": "utf-8"}).encode(),
+                             headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+try:
+    urllib.request.urlopen(req, timeout=15).close()
+except Exception:
     sys.exit("The token can read the repo but can't write to it. Give it Contents: Read and write.")
 
 pw = os.environ.get("PUBLISH_PASSWORD") or getpass.getpass("Password for Riley (hidden): ")
