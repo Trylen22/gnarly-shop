@@ -10,7 +10,8 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const money = (n) => "$" + (+n || 0).toFixed(2) + " USD";
-  const src = (x) => (!x ? "" : x.startsWith("data:") || x.includes("/") ? x : "img/" + x + ".jpg");
+  let imgCache = {};
+  const src = (x) => (!x ? "" : imgCache[x] || (x.startsWith("data:") || x.includes("/") ? x : "img/" + x + ".jpg"));
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   /* ---------------- Design state ----------------
@@ -69,8 +70,9 @@
 
   function merge(...layers) {
     const out = clone(DEFAULTS);
-    for (const l of layers) {
+    for (let l of layers) {
       if (!l || typeof l !== "object") continue;
+      l = clone(l); // never share arrays with the live copy, or edits leak into it
       for (const k of ["shop", "theme", "text", "images"]) if (l[k]) Object.assign(out[k], l[k]);
       if (Array.isArray(l.products)) out.products = l.products;
     }
@@ -806,6 +808,15 @@
     },
     hasLocal: () => store.get("design").then((d) => !!d),
     previewIntro: () => intro(() => {}, true),
+    // after Publish: the new live design, the photos to show until Pages catches up
+    async published(obj, cacheMap) {
+      published = obj;
+      state = merge(published);
+      imgCache = { ...imgCache, ...cacheMap };
+      await store.set("imgcache", { version: obj.version, map: imgCache });
+      await store.set("design", { ...clone(state), basedOn: obj.version });
+      this.refresh();
+    },
   };
 
   /* ---------------- Boot ---------------- */
@@ -813,7 +824,10 @@
   (async () => {
     published = await fetch("design.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const local = await store.get("design");
-    const stale = local && pubVersion() && local.basedOn !== pubVersion();
+    const stale = local && pubVersion() && (!local.basedOn || local.basedOn < pubVersion());
+    const cache = await store.get("imgcache");
+    if (cache && cache.version && cache.version > pubVersion()) imgCache = cache.map || {};
+    else if (cache) store.del("imgcache");
     state = merge(published, stale ? null : local);
     applyTheme();
     shell();

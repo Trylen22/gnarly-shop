@@ -390,6 +390,16 @@ textarea.ed-input { line-height: 1.45; }
 .ed-colors-3 { grid-template-columns: repeat(3, 1fr); }
 .ed-colors-3 .ed-color { flex-direction: column; align-items: flex-start; gap: 0.3rem; font-size: 0.78rem; }
 
+.ed-pub { display: grid; gap: 0.5rem; }
+.ed-big { min-height: 48px; font-size: 0.95rem; }
+.ed-unlock { display: grid; gap: 0.4rem; }
+.ed-unlock .ed-field { margin: 0.3rem 0 0; }
+.ed-pubmsg { margin: 0; font-size: 0.84rem; font-weight: 600; color: #1f7a4d; min-height: 1.2em; }
+.ed-pubmsg.bad { color: #b3261e; }
+.ed-pubmsg:empty { display: none; }
+.ed-other summary { font-size: 0.84rem; color: var(--e-dim); cursor: pointer; margin-top: 0.2rem; }
+.ed-other div { display: grid; gap: 0.4rem; padding-top: 0.5rem; }
+
 /* on the page itself while editing */
 body.editing [data-k]:empty { display: revert; min-width: 6em; }
 body.editing [data-k]:empty::before { content: "Tap to add words"; opacity: 0.45; }

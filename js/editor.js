@@ -129,11 +129,25 @@
           <details class="ed-more">
             <summary>Save or share</summary>
             <div>
-              <p>Your changes only show on this phone or computer. To put them on the real site, download your design and send the file to ${esc(S().shop.helper || "Trylen")}.</p>
+              <p>Your changes only show on this phone or computer until you publish them.</p>
               <div class="ed-changes"></div>
-              <button type="button" class="ed-btn ed-primary" data-act="download">Download my design</button>
-              <button type="button" class="ed-btn" data-act="open">Open a design file</button>
-              <button type="button" class="ed-btn ed-danger" data-act="reset">Undo all my changes</button>
+              <div class="ed-pub">
+                <button type="button" class="ed-btn ed-primary ed-big" data-act="publish">Publish to the live site</button>
+                <div class="ed-unlock" hidden>
+                  <label class="ed-field"><span>Publish password</span>
+                    <input class="ed-input" type="password" autocomplete="current-password" data-pw placeholder="The password ${esc(S().shop.helper || "Trylen")} gave you">
+                  </label>
+                  <button type="button" class="ed-btn ed-primary" data-act="unlock">Unlock and publish</button>
+                </div>
+                <p class="ed-pubmsg" role="status"></p>
+              </div>
+              <details class="ed-other"><summary>Other options</summary>
+                <div>
+                  <button type="button" class="ed-btn" data-act="download">Download my design</button>
+                  <button type="button" class="ed-btn" data-act="open">Open a design file</button>
+                  <button type="button" class="ed-btn ed-danger" data-act="reset">Undo all my changes</button>
+                </div>
+              </details>
             </div>
           </details>
         </footer>
@@ -144,6 +158,9 @@
     $(".ed-done", panel).addEventListener("click", close);
     $$(".ed-tabs button", panel).forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; draw(); }));
     $('[data-act="download"]', panel).addEventListener("click", download);
+    $('[data-act="publish"]', panel).addEventListener("click", () => publish());
+    $('[data-act="unlock"]', panel).addEventListener("click", () => publish($("[data-pw]", panel).value));
+    $("[data-pw]", panel).addEventListener("keydown", (e) => { if (e.key === "Enter") publish(e.target.value); });
     $(".ed-more", panel).addEventListener("toggle", drawChanges);
     $('[data-act="open"]', panel).addEventListener("click", importFile);
     $('[data-act="reset"]', panel).addEventListener("click", async () => {
@@ -813,6 +830,131 @@
       : `<b>No changes yet</b>`;
   }
 
+
+  /* ---------- Publish straight to the live site ---------- */
+
+  const TOKEN_KEY = "gnarly-publish-token";
+  const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  async function unlockToken(pw) {
+    const r = await fetch("publish-key.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("Publishing isn't set up yet. Ask " + (S().shop.helper || "Trylen") + " to turn it on.");
+    const k = await r.json();
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64d(k.salt), iterations: k.rounds }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    try {
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(k.iv) }, key, b64d(k.data));
+      return new TextDecoder().decode(plain);
+    } catch {
+      throw new Error("That password isn't right. Check it with " + (S().shop.helper || "Trylen") + ".");
+    }
+  }
+
+  async function sha1(text) {
+    const h = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  let publishing = false;
+  async function publish(pw) {
+    if (publishing) return;
+    const msg = $(".ed-pubmsg", panel), unlock = $(".ed-unlock", panel), btn = $('[data-act="publish"]', panel);
+    const say = (t, bad) => { msg.textContent = t; msg.classList.toggle("bad", !!bad); };
+    let token = localStorage.getItem(TOKEN_KEY);
+    if (!token && pw === undefined) {
+      unlock.hidden = false;
+      $("[data-pw]", panel).focus();
+      say("");
+      return;
+    }
+    publishing = true;
+    btn.disabled = true;
+    try {
+      if (!token) {
+        say("Checking the password…");
+        token = await unlockToken(pw);
+        localStorage.setItem(TOKEN_KEY, token);
+        unlock.hidden = true;
+        $("[data-pw]", panel).value = "";
+      }
+      const repo = S().shop.repo || "Trylen22/gnarly-shop", branch = S().shop.branch || "main";
+      const gh = async (path, opts = {}) => {
+        const r = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+          ...opts,
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+        });
+        if (r.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          throw new Error("The publish key has expired or was turned off. Ask " + (S().shop.helper || "Trylen") + " for a new one.");
+        }
+        if (!r.ok) throw new Error(`GitHub said no (${r.status}). Try again in a minute.`);
+        return r.json();
+      };
+
+      // 1. her photos become files; the design points at them
+      say("Getting your photos ready…");
+      const copy = JSON.parse(JSON.stringify(S()));
+      delete copy.basedOn;
+      const files = {}, cacheMap = {};
+      const walk = async (v) => {
+        if (typeof v === "string" && v.startsWith("data:image/")) {
+          const m = v.match(/^data:image\/(\w+);base64,(.*)$/s);
+          const ext = m[1] === "jpeg" ? "jpg" : m[1];
+          const path = `img/u-${(await sha1(m[2])).slice(0, 12)}.${ext}`;
+          files[path] = m[2];
+          cacheMap[path] = v;
+          return path;
+        }
+        if (Array.isArray(v)) { const out = []; for (const x of v) out.push(await walk(x)); return out; }
+        if (v && typeof v === "object") { const out = {}; for (const k in v) out[k] = await walk(v[k]); return out; }
+        return v;
+      };
+      const design = await walk(copy);
+      design.version = new Date().toISOString().replace(/\.\d+Z$/, "+00:00");
+
+      // 2. one commit with everything: only photos the site doesn't have yet are uploaded
+      say("Connecting to the shop…");
+      const ref = await gh(`/git/ref/heads/${branch}`);
+      const head = await gh(`/git/commits/${ref.object.sha}`);
+      const tree = await gh(`/git/trees/${head.tree.sha}?recursive=1`);
+      const have = new Set(tree.tree.map((t) => t.path));
+      const entries = [];
+      const todo = Object.keys(files).filter((p) => !have.has(p));
+      let n = 0;
+      for (const path of todo) {
+        say(`Uploading photo ${++n} of ${todo.length}…`);
+        const blob = await gh("/git/blobs", { method: "POST", body: JSON.stringify({ content: files[path], encoding: "base64" }) });
+        entries.push({ path, mode: "100644", type: "blob", sha: blob.sha });
+      }
+      say("Saving your design…");
+      entries.push({ path: "design.json", mode: "100644", type: "blob", content: JSON.stringify(design, null, 1) + "\n" });
+      const newTree = await gh("/git/trees", { method: "POST", body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
+      const list = changes();
+      const commit = await gh("/git/commits", {
+        method: "POST",
+        body: JSON.stringify({
+          message: `Riley's edits from Edit shop\n\n${list.length ? list.map((c) => "- " + c).join("\n") : "No listed changes."}`,
+          tree: newTree.sha,
+          parents: [head.sha],
+          author: { name: "Riley (Edit shop)", email: "riley-edit-shop@users.noreply.github.com", date: new Date().toISOString() },
+        }),
+      });
+      await gh(`/git/refs/heads/${branch}`, { method: "PATCH", body: JSON.stringify({ sha: commit.sha }) });
+
+      await G.published(design, cacheMap);
+      draw();
+      drawChanges();
+      say("Published! Everyone will see it in about a minute.");
+      G.toast("Published! Live in about a minute.");
+    } catch (e) {
+      say(e.message || "Something went wrong. Try again.", true);
+      if (!localStorage.getItem(TOKEN_KEY)) unlock.hidden = false;
+    } finally {
+      publishing = false;
+      btn.disabled = false;
+    }
+  }
+
   /* ---------- Save / share ---------- */
 
   function download() {
@@ -825,7 +967,7 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    G.toast("Downloaded. Send gnarly-design.json to " + (S().shop.helper || "Trylen") + ".");
+    G.toast("Downloaded gnarly-design.json.");
   }
 
   function importFile() {

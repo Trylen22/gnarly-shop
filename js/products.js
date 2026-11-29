@@ -14,6 +14,8 @@ window.SHOP = {
   searchHint: "Search cardigans, pleats, sets",
   tagline: "Small batches, lots of pink.",
   helper: "Trylen", // who Riley sends her design file to
+  repo: "Trylen22/gnarly-shop", // where Publish saves changes
+  branch: "main",
 };
 
 window.PRODUCTS = [
