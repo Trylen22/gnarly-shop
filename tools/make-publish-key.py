@@ -23,7 +23,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ROUNDS = 600_000
 COMMON = {"password", "password1", "password123", "123456", "12345678", "qwerty", "letmein", "riley", "riley123", "admin"}
 
-token = getpass.getpass("GitHub token (hidden): ").strip()
+token = (os.environ.get("GH_PUBLISH_TOKEN") or getpass.getpass("GitHub token (hidden): ")).strip()
 if not token.startswith(("github_pat_", "ghp_")):
     sys.exit("That doesn't look like a GitHub token.")
 
@@ -38,13 +38,14 @@ except Exception as e:
 if not perms.get("push"):
     sys.exit("The token can read the repo but can't write to it. Give it Contents: Read and write.")
 
-pw = getpass.getpass("Password for Riley (hidden): ")
+pw = os.environ.get("PUBLISH_PASSWORD") or getpass.getpass("Password for Riley (hidden): ")
+confirm_needed = "PUBLISH_PASSWORD" not in os.environ
 if pw.lower() in COMMON or len(pw) < 10:
     print("Warning: that password is short or very common. The locked key is public, so a common")
     print("password can be guessed and the key unlocked by anyone.")
-    if input("Use it anyway? (type yes) ").strip().lower() != "yes":
+    if os.environ.get("PUBLISH_WEAK_OK") != "yes" and input("Use it anyway? (type yes) ").strip().lower() != "yes":
         sys.exit("Stopped. Nothing was written.")
-if getpass.getpass("Type the password again: ") != pw:
+if confirm_needed and getpass.getpass("Type the password again: ") != pw:
     sys.exit("The passwords didn't match. Nothing was written.")
 
 salt, iv = os.urandom(16), os.urandom(12)
